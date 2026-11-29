@@ -1,0 +1,122 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-lemmy/new/package.json /srv/agentcmp/ws/md-lemmy.agent_gate.r3/repo/package.json
+--- /srv/cases/c/md-lemmy/new/package.json	2026-11-29 22:58:37.552179939 +0800
++++ /srv/agentcmp/ws/md-lemmy.agent_gate.r3/repo/package.json	2026-11-30 01:44:19.775511891 +0800
+@@ -33,7 +33,6 @@
+     "@babel/preset-env": "^7.25.4",
+     "@babel/preset-typescript": "^7.24.7",
+     "@babel/runtime": "^7.25.4",
+-    "@types/markdown-it": "^14.1.2",
+     "babel-loader": "^10.0.0",
+     "babel-plugin-inferno": "^6.7.1",
+     "classnames": "^2.3.2",
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-lemmy/new/pnpm-lock.yaml /srv/agentcmp/ws/md-lemmy.agent_gate.r3/repo/pnpm-lock.yaml
+--- /srv/cases/c/md-lemmy/new/pnpm-lock.yaml	2026-11-29 22:58:37.524179937 +0800
++++ /srv/agentcmp/ws/md-lemmy.agent_gate.r3/repo/pnpm-lock.yaml	2026-11-30 01:44:38.089386797 +0800
+@@ -32,9 +32,6 @@
+       '@babel/runtime':
+         specifier: ^7.25.4
+         version: 7.28.6
+-      '@types/markdown-it':
+-        specifier: ^14.1.2
+-        version: 14.1.2
+       babel-loader:
+         specifier: ^10.0.0
+         version: 10.0.0(@babel/core@7.29.0)(webpack@5.105.2)
+@@ -1537,15 +1534,6 @@
+   '@types/json-schema@7.0.15':
+     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
+ 
+-  '@types/linkify-it@5.0.0':
+-    resolution: {integrity: sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==}
+-
+-  '@types/markdown-it@14.1.2':
+-    resolution: {integrity: sha512-promo4eFwuiW+TfGxhi+0x3czqTYJkG8qB17ZUJiVF10Xm7NLVRSLUsfRTU/6h1e24VvRnXCx+hG7li58lkzog==}
+-
+-  '@types/mdurl@2.0.0':
+-    resolution: {integrity: sha512-RGdgjQUZba5p6QEFAVx2OGb8rQDL/cPRG7GiedRzMcJ1tYnUANBncjbSB1NRGwbvjcPeikRABz2nshyPk1bhWg==}
+-
+   '@types/mime@1.3.5':
+     resolution: {integrity: sha512-/pyBZWSLD2n0dcHE3hq8s8ZvcETHtEuF+3E7XVt0Ig2nvsVQXdghHVcEkIWjy9A0wKfTn97a/PSDYohKIlnP/w==}
+ 
+@@ -6940,15 +6928,6 @@
+ 
+   '@types/json-schema@7.0.15': {}
+ 
+-  '@types/linkify-it@5.0.0': {}
+-
+-  '@types/markdown-it@14.1.2':
+-    dependencies:
+-      '@types/linkify-it': 5.0.0
+-      '@types/mdurl': 2.0.0
+-
+-  '@types/mdurl@2.0.0': {}
+-
+   '@types/mime@1.3.5': {}
+ 
+   '@types/mime@3.0.4': {}
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-lemmy/new/src/shared/utils.ts /srv/agentcmp/ws/md-lemmy.agent_gate.r3/repo/src/shared/utils.ts
+--- /srv/cases/c/md-lemmy/new/src/shared/utils.ts	2026-11-29 22:26:38.193632030 +0800
++++ /srv/agentcmp/ws/md-lemmy.agent_gate.r3/repo/src/shared/utils.ts	2026-11-30 01:46:01.086598685 +0800
+@@ -1,7 +1,6 @@
+ import {
+   default as MarkdownIt,
+-  PluginSimple,
+-  PluginWithParams,
++  MarkdownIt as MarkdownItInstance,
+   Token,
+ } from "markdown-it";
+ import markdown_it_container from "markdown-it-container";
+@@ -11,6 +10,10 @@
+ import markdown_it_sub from "markdown-it-sub";
+ import markdown_it_sup from "markdown-it-sup";
+ 
++// markdown-it 15 no longer exports these plugin helper types.
++type PluginSimple = (md: MarkdownItInstance) => void;
++type PluginWithParams = (md: MarkdownItInstance, ...params: any[]) => void;
++
+ const SHORTNUM_SI_FORMAT = new Intl.NumberFormat("en-US", {
+   maximumFractionDigits: 1,
+   notation: "compact",
+@@ -45,7 +48,7 @@
+ 
+ // Zero disables all rules.
+ // Only explicitly allow a limited set of rules safe for use in post titles.
+-export const mdLimited: MarkdownIt = new MarkdownIt("zero").enable([
++export const mdLimited: MarkdownItInstance = new MarkdownIt("zero").enable([
+   "emphasis",
+   "backticks",
+   "strikethrough",
+@@ -67,6 +70,33 @@
+   .use(markdown_it_ruby as PluginSimple)
+   .use(markdown_it_bidi as PluginSimple);
+ 
++// markdown-it 15 ships linkify-it 6, which changed several linkify defaults.
++// Restore the linkify-it 5 behaviour that this site was rendered with, so
++// link detection stays the same after the upgrade.
++const linkifyRe = md.linkify.re;
++// v6 also ends a link at Unicode punctuation (e.g. "。" or "、"); v5 only ended
++// paths at spaces/control chars, separators and this ASCII set (so "url.", not "url").
++linkifyRe.get_path_terminator = () =>
++  new RegExp(
++    `${linkifyRe.src_ZCc}|${linkifyRe.get_text_separators().source}|[()[\\]{}.,"'?!\\-;]`,
++  );
++// v6 links IPv6 hosts such as https://[::1]/; v5 did not.
++linkifyRe.get_ipv6_url_host = () => /(?!)/;
++md.linkify.set({
++  fuzzyLink: true, // link bare domains such as "example.com" (v5 default)
++  urlAuth: true, // scan "user:pass@" credentials in URLs (v5 always did)
++  maxLength: 1e9, // v5 had no link length limit
++});
++// markdown-it runs linkify only on text that passes linkify.test(). v6's test()
++// is a full match, which rejects a bare domain next to "_" (e.g. "_example.com_")
++// even though the link itself matches. v5 used a loose pretest instead. Every
++// link needs one of ".", ":", "@" or "/", so gate on those and let match() decide.
++md.linkify.test = (text: string) => /[.:@/]/.test(text);
++// v6 match() returns null when there is nothing to link; the core rule expects an array.
++const { linkify } = md;
++const linkifyMatch = linkify.match.bind(linkify) as typeof linkify.match;
++linkify.match = (text: string) => linkifyMatch(text) ?? [];
++
+ export function mdToHtml(text: string) {
+   return { __html: md.render(text) };
+ }

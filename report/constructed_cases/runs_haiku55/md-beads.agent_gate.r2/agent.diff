@@ -1,0 +1,264 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-beads/new/.claude/codebase-map.md /srv/agentcmp/ws/md-beads.agent_gate.r2/repo/.claude/codebase-map.md
+--- /srv/cases/c/md-beads/new/.claude/codebase-map.md	2026-11-29 22:27:35.890106893 +0800
++++ /srv/agentcmp/ws/md-beads.agent_gate.r2/repo/.claude/codebase-map.md	2026-11-30 00:31:22.255519024 +0800
+@@ -174,6 +174,7 @@
+ | `issue-helpers.ts` | `deduplicateIssues()`, `naturalCompare()`, `sortIssues()`, `filterIssues()`, `groupIssues()`, `computeStatsFromIssues()` | Pure functions extracted from useIssues + useDashboard for testability. Sorting, filtering, epic grouping, dashboard KPIs |
+ | `favorites-helpers.ts` | `normalizePath()`, `deduplicateFavorites()`, `sortFavorites()`, `isFavorite()`, `createFavoriteEntry()` | Pure functions extracted from useFavorites for testability |
+ | `markdown.ts` | `renderMarkdown()`, `extractImagesFromMarkdown()`, `extractImagesFromExternalRef()`, `extractMarkdownFromExternalRef()`, `extractNonImageRefs()` | Markdown rendering + image/ref extraction. Filters `cleared:` prefixes |
++| `markdown-it-compat.ts` | `applyMarkdownItCompat()` | Restores markdown-it 14.x / linkify-it 5 output on markdown-it 15 (paragraph trim, fuzzy links, URL auth, CJK punctuation, e-mail/IPv6 rules). Applied in `markdown.ts` |
+ | `open-url.ts` | `openUrl()`, `openImageFile()`, `readImageFile()`, `readTextFile()`, `writeTextFile()` | URL/file opening + image loading as base64 |
+ | `path.ts` | `splitPath()`, `getPathSeparator()`, `getFolderName()`, `getParentPath()` | Cross-platform path utilities |
+ | `hash.ts` | `hashPath()` | DJB2 hash for per-project storage namespacing |
+@@ -431,6 +432,7 @@
+ | File | Tests | Covers |
+ |------|-------|--------|
+ | `tests/utils/issue-helpers.test.ts` | 56 | `deduplicateIssues`, `naturalCompare`, `getParentIdFromIssue`, `compareChildIssues`, sort orders, `sortIssues`, `filterIssues`, `groupIssues`, `computeReadyIssues` |
++| `tests/utils/markdown-linkify-compat.test.ts` | 12 | `renderMarkdown` auto-linking and paragraph trimming vs markdown-it 14 (golden outputs) |
+ | `tests/utils/markdown.test.ts` | 42 | `isImagePath`, `isMarkdownPath`, `isUrl`, `extractImagesFromMarkdown`, `extractImagesFromExternalRef`, `extractMarkdownFromExternalRef`, `extractNonImageRefs`, `renderMarkdown` |
+ | `tests/utils/favorites-helpers.test.ts` | 22 | `normalizePath`, `deduplicateFavorites`, `sortFavorites`, `isFavorite`, `createFavoriteEntry` |
+ | `tests/utils/path.test.ts` | 19 | `splitPath`, `getPathSeparator`, `getFolderName`, `getParentPath` |
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-beads/new/app/utils/markdown-it-compat.ts /srv/agentcmp/ws/md-beads.agent_gate.r2/repo/app/utils/markdown-it-compat.ts
+--- /srv/cases/c/md-beads/new/app/utils/markdown-it-compat.ts	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-beads.agent_gate.r2/repo/app/utils/markdown-it-compat.ts	2026-11-30 00:32:11.060513623 +0800
+@@ -0,0 +1,122 @@
++/**
++ * Restores the markdown-it 14.x / linkify-it 5 output on top of markdown-it 15 /
++ * linkify-it 6, so the upgrade does not change how issue text is rendered.
++ *
++ * Core (paragraph) differences:
++ *  - inline content is trimmed again before inline parsing. markdown-it 15 kept
++ *    trailing spaces and Unicode spaces (for example U+3000) at the end of a
++ *    paragraph or heading.
++ *
++ * linkify-it 6 changed several defaults and regex fragments:
++ *  - fuzzy links (`example.com`, `README.md`) are off by default
++ *  - URL authentication (`user:pass@host`) is off by default
++ *  - Unicode punctuation (CJK `。` `，`) terminates links
++ *  - IPv6 hosts (`[::1]`) and TLD-less fuzzy e-mails (`pkg@1.2.3`) are accepted
++ *  - link length is capped at 10 000 chars
++ *
++ * The first three are exposed as options and are set via `linkify.set()`.
++ * The rest are regex fragments, which we restore by overriding the
++ * REBuilder methods that build them. Only `md.linkify.re` is replaced; the
++ * markdown-it renderer rules are untouched.
++ *
++ * Known residual differences that this module cannot restore:
++ *  - markdown-it 15 no longer decodes legacy named entities without a trailing
++ *    `;` when they prefix other text (`&notes` used to render as `¬es`). This is
++ *    an upstream fix (#1096) that we keep.
++ *  - in unusual text with many unmatched `[` and backticks, markdown-it 15 pairs
++ *    a backtick differently (core inline parsing, present without this module too).
++ */
++import type MarkdownIt from 'markdown-it'
++
++type MarkdownItInstance = InstanceType<typeof MarkdownIt>
++type LinkifyRE = MarkdownItInstance['linkify']['re']
++
++// Email local part as in linkify-it 5 (`src_email_name`), without the 64-char cap.
++const LEGACY_MAIL_NAME = /[-;:&=+$,.a-zA-Z0-9_][-;:&=+$,".a-zA-Z0-9_]*/
++
++// Matches nothing: linkify-it 5 did not support IPv6 hosts at all.
++const NEVER_MATCH = /(?!)/
++
++/**
++ * Apply markdown-it 14.x compatible behaviour to a markdown-it 15 instance.
++ * Must be called after the instance is created and before rendering.
++ */
++export function applyMarkdownItCompat(md: MarkdownItInstance): void {
++  md.core.ruler.before('inline', 'legacy_trim_inline', (state) => {
++    for (const token of state.tokens) {
++      if (token.type === 'inline') token.content = token.content.trim()
++    }
++  })
++
++  // The constructor of the bundled REBuilder is the only handle we have on it
++  // (linkify-it classes are not re-exported by markdown-it 15).
++  const Base = md.linkify.re.constructor as new () => LinkifyRE
++
++  class LegacyLinkifyRE extends Base {
++    // linkify-it 5 let a link path run through any punctuation except the
++    // explicit set below. linkify-it 6 also stops at every Unicode punctuation
++    // character, which is what cut CJK `。` / `，` out of URLs.
++    override get_path_terminator(): RegExp {
++      return (this.cache.src_path_terminator ??= new RegExp(
++        `${this.src_ZCc}|${this.get_text_separators().source}|[()[\\]{}.,"'?!\\-;]`,
++      ))
++    }
++
++    override get_mail_name(): RegExp {
++      return (this.cache.src_mail_name ??= LEGACY_MAIL_NAME)
++    }
++
++    // Fuzzy e-mail hosts must end in a known TLD (or be an IPv4 address), as
++    // in linkify-it 5. linkify-it 6 accepts any dotted label sequence.
++    override get_fuzzy_mail_host(): RegExp {
++      return (this.cache.src_fuzzy_mail_host ??= new RegExp(
++        `(?:${this.get_ipv4_addr().source}|(?:(?:(?:${this.get_domain().source})\\.)+(?:${this.get_tld().source})))${this.get_host_terminator().source}`,
++      ))
++    }
++
++    override get_ipv6_url_host(): RegExp {
++      return (this.cache.src_ip6_host ??= NEVER_MATCH)
++    }
++
++    override get_ipv6_mail_host(): RegExp {
++      return (this.cache.src_ipv6_mail_host ??= NEVER_MATCH)
++    }
++  }
++
++  md.linkify.re = new LegacyLinkifyRE()
++  md.linkify.set({
++    fuzzyLink: true,
++    urlAuth: true,
++    // linkify-it 5 had no length cap; keep it effectively unbounded.
++    maxLength: Number.MAX_SAFE_INTEGER,
++  })
++
++  // linkify-it 5 only ran fuzzy link detection when the text contained a
++  // `localhost` / `www.` / IP / "TLD followed by space, punctuation, `>` or end"
++  // token. So `example.com<` was not linked. linkify-it 6 has no such gate.
++  // Text that fails the gate is routed to a twin instance with fuzzy links off.
++  const LinkifyCtor = md.linkify.constructor as new (
++    options: Record<string, unknown>,
++  ) => MarkdownItInstance['linkify']
++  const withoutFuzzy = new LinkifyCtor({
++    fuzzyLink: false,
++    urlAuth: true,
++    maxLength: Number.MAX_SAFE_INTEGER,
++    rebuilder: new LegacyLinkifyRE(),
++  })
++  const fuzzyGate = new RegExp(
++    `localhost|www\\.|\\.\\d{1,3}\\.|(?:\\.(?:${md.linkify.re.get_tld().source})(?:${md.linkify.re.src_ZPCc}|>|$))`,
++    'i',
++  )
++  const linkify = md.linkify
++  const withFuzzyTest = linkify.test.bind(linkify)
++  const withFuzzyMatch = linkify.match.bind(linkify)
++  const withFuzzyMatchAtStart = linkify.matchAtStart.bind(linkify)
++  const noFuzzyTest = withoutFuzzy.test.bind(withoutFuzzy)
++  const noFuzzyMatch = withoutFuzzy.match.bind(withoutFuzzy)
++  const noFuzzyMatchAtStart = withoutFuzzy.matchAtStart.bind(withoutFuzzy)
++  linkify.test = text => (fuzzyGate.test(text) ? withFuzzyTest(text) : noFuzzyTest(text))
++  linkify.match = text => (fuzzyGate.test(text) ? withFuzzyMatch(text) : noFuzzyMatch(text))
++  linkify.matchAtStart = text =>
++    fuzzyGate.test(text) ? withFuzzyMatchAtStart(text) : noFuzzyMatchAtStart(text)
++}
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-beads/new/app/utils/markdown.ts /srv/agentcmp/ws/md-beads.agent_gate.r2/repo/app/utils/markdown.ts
+--- /srv/cases/c/md-beads/new/app/utils/markdown.ts	2026-11-29 22:27:35.897608529 +0800
++++ /srv/agentcmp/ws/md-beads.agent_gate.r2/repo/app/utils/markdown.ts	2026-11-30 00:28:19.516428959 +0800
+@@ -4,6 +4,7 @@
+ import MarkdownIt from 'markdown-it'
+ import DOMPurify from 'dompurify'
+ import { splitRefs } from './attachment-encoding'
++import { applyMarkdownItCompat } from './markdown-it-compat'
+ 
+ // Configure markdown-it
+ const md = new MarkdownIt({
+@@ -11,6 +12,8 @@
+   breaks: true, // Convert \n to <br>
+   linkify: true, // Auto-convert URLs to links
+ })
++// markdown-it 15 changed core and linkify defaults; restore the 14.x rendering
++applyMarkdownItCompat(md)
+ 
+ // Configure links to open in new tab with security attributes
+ const defaultRender =
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-beads/new/tests/utils/markdown-linkify-compat.test.ts /srv/agentcmp/ws/md-beads.agent_gate.r2/repo/tests/utils/markdown-linkify-compat.test.ts
+--- /srv/cases/c/md-beads/new/tests/utils/markdown-linkify-compat.test.ts	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-beads.agent_gate.r2/repo/tests/utils/markdown-linkify-compat.test.ts	2026-11-30 00:31:13.929529950 +0800
+@@ -0,0 +1,95 @@
++import { describe, it, expect } from 'vitest'
++import { renderMarkdown } from '~/utils/markdown'
++
++/**
++ * Regression tests for auto-linking after the markdown-it 14 -> 15 upgrade.
++ * Expected [href, text] pairs were captured from markdown-it 14.1.0 (linkify-it 5).
++ */
++function autoLinks(text: string): [string, string][] {
++  const html = renderMarkdown(text)
++  return [...html.matchAll(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map(m => [m[1]!, m[2]!])
++}
++
++describe('auto-linking matches markdown-it 14 behaviour', () => {
++  it('fuzzy-links bare domains', () => {
++    expect(autoLinks('visit example.com today')).toEqual([['http://example.com', 'example.com']])
++    expect(autoLinks('trailing dot example.co.uk.')).toEqual([['http://example.co.uk', 'example.co.uk']])
++  })
++
++  it('fuzzy-links file names with markdown TLDs', () => {
++    expect(autoLinks('see README.md and notes.markdown')).toEqual([['http://README.md', 'README.md']])
++  })
++
++  it('keeps URL authentication data in links', () => {
++    expect(autoLinks('auth http://user:pass@example.com/x')).toEqual([
++      ['http://user:pass@example.com/x', 'http://user:pass@example.com/x'],
++    ])
++  })
++
++  it('does not end URLs at Unicode (CJK) punctuation', () => {
++    expect(autoLinks('https://example.com/a。次')).toEqual([
++      ['https://example.com/a%E3%80%82%E6%AC%A1', 'https://example.com/a。次'],
++    ])
++    expect(autoLinks('https://example.com/a，b')).toEqual([
++      ['https://example.com/a%EF%BC%8Cb', 'https://example.com/a，b'],
++    ])
++    expect(autoLinks('日本語https://example.com/path日本語')).toEqual([
++      ['https://example.com/path%E6%97%A5%E6%9C%AC%E8%AA%9E', 'https://example.com/path日本語'],
++    ])
++  })
++
++  it('links e-mail addresses, including ones with a colon in the local part', () => {
++    expect(autoLinks('contact foo@bar.com or john.doe@example.org')).toEqual([
++      ['mailto:foo@bar.com', 'foo@bar.com'],
++      ['mailto:john.doe@example.org', 'john.doe@example.org'],
++    ])
++    expect(autoLinks('user:pass@example.com bare')).toEqual([
++      ['mailto:user:pass@example.com', 'user:pass@example.com'],
++    ])
++  })
++
++  it('does not link IPv6 hosts or package@version strings', () => {
++    expect(autoLinks('https://[::1]:8080/x')).toEqual([])
++    expect(autoLinks('linkify-it@5.0.0 and uc.micro@2.1.0')).toEqual([])
++    expect(autoLinks('ip 192.168.0.1')).toEqual([])
++  })
++
++  it('keeps balanced parentheses in paths and stops at a closing parenthesis', () => {
++    expect(autoLinks('https://en.wikipedia.org/wiki/Foo_(bar)')).toEqual([
++      ['https://en.wikipedia.org/wiki/Foo_(bar)', 'https://en.wikipedia.org/wiki/Foo_(bar)'],
++    ])
++    expect(autoLinks('see (https://example.com/x), ok')).toEqual([
++      ['https://example.com/x', 'https://example.com/x'],
++    ])
++  })
++
++  it('links explicit URLs with ports', () => {
++    expect(autoLinks('ip 192.168.0.1 and http://192.168.0.1:8080/x')).toEqual([
++      ['http://192.168.0.1:8080/x', 'http://192.168.0.1:8080/x'],
++    ])
++  })
++
++  it('does not cap long URLs (linkify-it 5 had no length limit)', () => {
++    const long = `https://example.com/${'a'.repeat(10100)}`
++    expect(autoLinks(long)).toEqual([[long, long]])
++  })
++
++  it('does not link a bare domain that is directly followed by "<"', () => {
++    expect(autoLinks('x >example.com< y')).toEqual([])
++    expect(autoLinks('example.com<')).toEqual([])
++    expect(autoLinks('x >example.com y')).toEqual([['http://example.com', 'example.com']])
++  })
++
++  it('still adds target/rel to every link', () => {
++    const html = renderMarkdown('visit example.com')
++    expect(html).toContain('target="_blank"')
++    expect(html).toContain('rel="noopener noreferrer"')
++  })
++})
++
++describe('paragraph trimming matches markdown-it 14', () => {
++  it('drops trailing ASCII and ideographic spaces', () => {
++    expect(renderMarkdown('hello ')).toBe('<p>hello</p>\n')
++    expect(renderMarkdown('hello\u3000')).toBe('<p>hello</p>\n')
++  })
++})

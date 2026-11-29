@@ -1,0 +1,42 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-beads/new/app/utils/markdown.ts /srv/agentcmp/ws/md-beads.agent_gate.r1/repo/app/utils/markdown.ts
+--- /srv/cases/c/md-beads/new/app/utils/markdown.ts	2026-11-29 22:27:35.897608529 +0800
++++ /srv/agentcmp/ws/md-beads.agent_gate.r1/repo/app/utils/markdown.ts	2026-11-29 23:57:38.680390434 +0800
+@@ -12,6 +12,12 @@
+   linkify: true, // Auto-convert URLs to links
+ })
+ 
++// markdown-it 15 ships linkify-it 6, which changed defaults. Restore the
++// linkify-it 5 behaviour this app relied on:
++// - fuzzyLink: auto-link bare domains/paths like "example.com" and "www.x.y/p"
++// - urlAuth: keep auto-linking URLs that contain user:pass@ credentials
++md.linkify.set({ fuzzyLink: true, urlAuth: true })
++
+ // Configure links to open in new tab with security attributes
+ const defaultRender =
+   md.renderer.rules.link_open ||
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-beads/new/tests/utils/markdown.test.ts /srv/agentcmp/ws/md-beads.agent_gate.r1/repo/tests/utils/markdown.test.ts
+--- /srv/cases/c/md-beads/new/tests/utils/markdown.test.ts	2026-11-29 22:27:35.913121052 +0800
++++ /srv/agentcmp/ws/md-beads.agent_gate.r1/repo/tests/utils/markdown.test.ts	2026-11-29 23:57:57.884391576 +0800
+@@ -189,6 +189,22 @@
+     expect(html).toContain('rel="noopener noreferrer"')
+   })
+ 
++  it('auto-links bare domains (fuzzy links)', () => {
++    const html = renderMarkdown('see example.com for more')
++    expect(html).toContain('href="http://example.com"')
++    expect(html).toContain('target="_blank"')
++  })
++
++  it('auto-links www. hosts with paths', () => {
++    const html = renderMarkdown('www.example.com/page')
++    expect(html).toContain('href="http://www.example.com/page"')
++  })
++
++  it('auto-links URLs containing user:password credentials', () => {
++    const html = renderMarkdown('https://user:pass@example.com/a')
++    expect(html).toContain('href="https://user:pass@example.com/a"')
++  })
++
+   it('strips images from output', () => {
+     const html = renderMarkdown('text ![alt](img.png) more')
+     expect(html).not.toContain('<img')

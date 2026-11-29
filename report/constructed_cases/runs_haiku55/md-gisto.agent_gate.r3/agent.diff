@@ -1,0 +1,94 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-gisto/new/package.json /srv/agentcmp/ws/md-gisto.agent_gate.r3/repo/package.json
+--- /srv/cases/c/md-gisto/new/package.json	2026-11-29 23:01:39.432190751 +0800
++++ /srv/agentcmp/ws/md-gisto.agent_gate.r3/repo/package.json	2026-11-30 01:52:44.893444393 +0800
+@@ -103,7 +103,6 @@
+     "@testing-library/jest-dom": "^7.0.1",
+     "@testing-library/react": "^16.3.2",
+     "@types/leaflet": "^1.9.21",
+-    "@types/markdown-it": "^14.1.2",
+     "@types/node": "^25.3.3",
+     "@types/papaparse": "^5.5.0",
+     "@types/react": "^19.2.5",
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-gisto/new/pnpm-lock.yaml /srv/agentcmp/ws/md-gisto.agent_gate.r3/repo/pnpm-lock.yaml
+--- /srv/cases/c/md-gisto/new/pnpm-lock.yaml	2026-11-29 23:01:39.408190749 +0800
++++ /srv/agentcmp/ws/md-gisto.agent_gate.r3/repo/pnpm-lock.yaml	2026-11-30 01:52:44.709444382 +0800
+@@ -214,9 +214,6 @@
+       '@types/leaflet':
+         specifier: ^1.9.21
+         version: 1.9.21
+-      '@types/markdown-it':
+-        specifier: ^14.1.2
+-        version: 14.1.2
+       '@types/node':
+         specifier: ^25.3.3
+         version: 25.3.3
+@@ -4525,6 +4522,7 @@
+ 
+   node-abort-controller@3.1.1:
+     resolution: {integrity: sha512-AGK2yQKIjRuqnc6VkX2Xj5d+QW8xZ87pa1UK6yA6ouUyuxfHuMP6umE5QK7UmTeOAymo+Zx1Fxiuw9rVx8taHQ==}
++    deprecated: This package is no longer needed on supported Node.js versions. Node.js 16+ includes AbortController and AbortSignal as built-in globals. All Node.js versions requiring this polyfill are end-of-life. Use the built-in globals instead.
+ 
+   node-addon-api@8.9.2:
+     resolution: {integrity: sha512-VijLXbi3UACN69I0JVXJsX4tjACjNoQDgv2gTF6sx2wWEi8tkSg2eX8p5gSIFi8z2+DL3oHmY6OyKce38SDolg==}
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-gisto/new/src/lib/markdown.test.ts /srv/agentcmp/ws/md-gisto.agent_gate.r3/repo/src/lib/markdown.test.ts
+--- /srv/cases/c/md-gisto/new/src/lib/markdown.test.ts	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-gisto.agent_gate.r3/repo/src/lib/markdown.test.ts	2026-11-30 01:55:22.953453788 +0800
+@@ -0,0 +1,33 @@
++import { describe, expect, it } from 'vitest';
++
++import { createMarkdown } from '@/lib/markdown.ts';
++
++describe('createMarkdown', () => {
++  const md = createMarkdown();
++
++  it('links bare domains (fuzzy links, restored after markdown-it 15 upgrade)', () => {
++    const html = md.render('Visit example.com/foo today');
++
++    expect(html).toContain('<a href="http://example.com/foo"');
++  });
++
++  it('links explicit URLs and opens them in a new tab', () => {
++    const html = md.render('See https://example.com/path?x=1');
++
++    expect(html).toContain('href="https://example.com/path?x=1"');
++    expect(html).toContain('target="_blank"');
++    expect(html).toContain('rel="noreferrer noopener"');
++  });
++
++  it('links plain email addresses', () => {
++    const html = md.render('Mail foo@bar.com');
++
++    expect(html).toContain('href="mailto:foo@bar.com"');
++  });
++
++  it('keeps the userinfo part of URLs in the link target', () => {
++    const html = md.render('http://user:pass@host.example.com/x');
++
++    expect(html).toContain('href="http://user:pass@host.example.com/x"');
++  });
++});
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-gisto/new/src/lib/markdown.ts /srv/agentcmp/ws/md-gisto.agent_gate.r3/repo/src/lib/markdown.ts
+--- /srv/cases/c/md-gisto/new/src/lib/markdown.ts	2026-11-29 22:26:38.821311411 +0800
++++ /srv/agentcmp/ws/md-gisto.agent_gate.r3/repo/src/lib/markdown.ts	2026-11-30 01:51:55.229441440 +0800
+@@ -1,5 +1,5 @@
+ import hljs from 'highlight.js';
+-import markdownIt from 'markdown-it';
++import markdownIt, { type MarkdownIt } from 'markdown-it';
+ 
+ import { upperCaseFirst } from '@/utils';
+ 
+@@ -28,9 +28,13 @@
+  * markdown (snippet preview, kind views) builds on this configuration so link
+  * and code output stays identical.
+  */
+-export const createMarkdown = (): markdownIt => {
++export const createMarkdown = (): MarkdownIt => {
+   const md = markdownIt({ html: true, linkify: true, typographer: true, highlight });
+ 
++  // linkify-it 6 changed its defaults (no fuzzy links, no URL auth scan). Restore
++  // the 14.x behaviour so bare domains such as `example.com` keep linking.
++  md.linkify.set({ fuzzyLink: true, fuzzyEmail: true, fuzzyIP: false, urlAuth: true });
++
+   const defaultLinkRender =
+     md.renderer.rules.link_open ||
+     ((tokens, index, options, _env, self) => self.renderToken(tokens, index, options));

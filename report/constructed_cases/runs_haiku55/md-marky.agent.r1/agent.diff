@@ -1,0 +1,189 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/package.json /srv/agentcmp/ws/md-marky.agent.r1/repo/package.json
+--- /srv/cases/c/md-marky/new/package.json	2026-11-29 22:58:04.552177977 +0800
++++ /srv/agentcmp/ws/md-marky.agent.r1/repo/package.json	2026-11-29 23:40:17.792328561 +0800
+@@ -31,6 +31,7 @@
+     "cmdk": "^1.0.4",
+     "dompurify": "^3.2.3",
+     "katex": "^0.16.11",
++    "linkify-it": "5.0.0",
+     "lucide-react": "^0.469.0",
+     "markdown-it": "^15.0.3",
+     "markdown-it-anchor": "^9.2.0",
+@@ -50,8 +51,7 @@
+   "devDependencies": {
+     "@tailwindcss/postcss": "^4.2.2",
+     "@tauri-apps/cli": "^2",
+-    "@types/markdown-it": "^14.1.2",
+-    "@types/markdown-it-footnote": "^3.0.4",
++    "@types/linkify-it": "5.0.0",
+     "@types/node": "^22.10.5",
+     "@types/react": "^19.1.8",
+     "@types/react-dom": "^19.1.6",
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/pnpm-lock.yaml /srv/agentcmp/ws/md-marky.agent.r1/repo/pnpm-lock.yaml
+--- /srv/cases/c/md-marky/new/pnpm-lock.yaml	2026-11-29 22:58:04.532177976 +0800
++++ /srv/agentcmp/ws/md-marky.agent.r1/repo/pnpm-lock.yaml	2026-11-29 23:40:18.319085848 +0800
+@@ -62,6 +62,9 @@
+       katex:
+         specifier: ^0.16.11
+         version: 0.16.45
++      linkify-it:
++        specifier: 5.0.0
++        version: 5.0.0
+       lucide-react:
+         specifier: ^0.469.0
+         version: 0.469.0(react@19.2.5)
+@@ -114,12 +117,9 @@
+       '@tauri-apps/cli':
+         specifier: ^2
+         version: 2.10.1
+-      '@types/markdown-it':
+-        specifier: ^14.1.2
+-        version: 14.1.2
+-      '@types/markdown-it-footnote':
+-        specifier: ^3.0.4
+-        version: 3.0.4
++      '@types/linkify-it':
++        specifier: 5.0.0
++        version: 5.0.0
+       '@types/node':
+         specifier: ^22.10.5
+         version: 22.19.17
+@@ -1934,9 +1934,6 @@
+   '@types/linkify-it@5.0.0':
+     resolution: {integrity: sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==}
+ 
+-  '@types/markdown-it-footnote@3.0.4':
+-    resolution: {integrity: sha512-XJ6n+v+2u+2gmYLSHcxyoNT/YrgrKvHuDJQlykFjuxCQCr86P2/fx1V6/0lcKxv5cSIlCaJ6sUcNS3zDI7I+LA==}
+-
+   '@types/markdown-it@14.1.2':
+     resolution: {integrity: sha512-promo4eFwuiW+TfGxhi+0x3czqTYJkG8qB17ZUJiVF10Xm7NLVRSLUsfRTU/6h1e24VvRnXCx+hG7li58lkzog==}
+ 
+@@ -3033,6 +3030,9 @@
+   lines-and-columns@1.2.4:
+     resolution: {integrity: sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg==}
+ 
++  linkify-it@5.0.0:
++    resolution: {integrity: sha512-5aHCbzQRADcdP+ATqnDuhhJ/MRIqDkZX5pyjFHRRysS8vZ5AbqGEoFIb6pYHPZ+L/OC2Lc+xT8uHVVR5CAK/wQ==}
++
+   linkify-it@6.1.0:
+     resolution: {integrity: sha512-wJ/TwpSDTLepCrQoYWYIExIKg5Zchex2Nn5yk2mFnB+6PtdkHtyLx742md9csRjjOnGkKIS/RrbY7l8D6gT9Vw==}
+ 
+@@ -3714,6 +3714,9 @@
+     engines: {node: '>=14.17'}
+     hasBin: true
+ 
++  uc.micro@2.1.0:
++    resolution: {integrity: sha512-ARDJmphmdvUk6Glw7y9DQ2bFkKBHwQHLi2lsaH6PPmz/Ka9sFOBsBluozhDltWmnv9u/cF6Rt87znRTPV+yp/A==}
++
+   uc.micro@3.0.0:
+     resolution: {integrity: sha512-U3PppEkleoTnIfi8BozMx3yju3qc/L6SwqWo2Sw+54PX+PX0q9I+r1Um5HCmqD7n9VDX5/v3vQH/AjA6deDdtw==}
+ 
+@@ -5708,10 +5711,6 @@
+ 
+   '@types/linkify-it@5.0.0': {}
+ 
+-  '@types/markdown-it-footnote@3.0.4':
+-    dependencies:
+-      '@types/markdown-it': 14.1.2
+-
+   '@types/markdown-it@14.1.2':
+     dependencies:
+       '@types/linkify-it': 5.0.0
+@@ -6798,6 +6797,10 @@
+ 
+   lines-and-columns@1.2.4: {}
+ 
++  linkify-it@5.0.0:
++    dependencies:
++      uc.micro: 2.1.0
++
+   linkify-it@6.1.0:
+     dependencies:
+       uc.micro: 3.0.0
+@@ -7600,6 +7603,8 @@
+ 
+   typescript@5.8.3: {}
+ 
++  uc.micro@2.1.0: {}
++
+   uc.micro@3.0.0: {}
+ 
+   ufo@1.6.3: {}
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/src/lib/markdown.test.ts /srv/agentcmp/ws/md-marky.agent.r1/repo/src/lib/markdown.test.ts
+--- /srv/cases/c/md-marky/new/src/lib/markdown.test.ts	2026-11-29 22:26:37.036066715 +0800
++++ /srv/agentcmp/ws/md-marky.agent.r1/repo/src/lib/markdown.test.ts	2026-11-29 23:41:51.712334144 +0800
+@@ -48,6 +48,25 @@
+     expect(html).not.toContain('target="_blank"');
+   });
+ 
++  // Pins linkify-it 5 behaviour (see the LinkifyIt setup in markdown.ts), so a
++  // markdown-it/linkify-it upgrade that changes link detection fails here.
++  it("linkifies bare domains and domains with paths", () => {
++    expect(renderMarkdown("Visit example.com today.")).toContain('href="http://example.com"');
++    expect(renderMarkdown("See github.com/a/b here.")).toContain('href="http://github.com/a/b"');
++  });
++
++  it("linkifies URLs containing user:pass@ credentials", () => {
++    expect(renderMarkdown("https://user:pass@example.com/x")).toContain(
++      'href="https://user:pass@example.com/x"',
++    );
++  });
++
++  it("does not end URLs at Unicode punctuation (linkify-it 5 behaviour)", () => {
++    expect(renderMarkdown("访问https://example.com/中文，继续阅读")).toContain(
++      "https://example.com/中文，继续阅读</a>",
++    );
++  });
++
+   it("sanitizes script tags", () => {
+     const html = renderMarkdown("<script>alert(1)</script>\n\nokay");
+     expect(html).not.toContain("<script");
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/src/lib/markdown.ts /srv/agentcmp/ws/md-marky.agent.r1/repo/src/lib/markdown.ts
+--- /srv/cases/c/md-marky/new/src/lib/markdown.ts	2026-11-29 22:26:37.036066715 +0800
++++ /srv/agentcmp/ws/md-marky.agent.r1/repo/src/lib/markdown.ts	2026-11-29 23:40:44.332330138 +0800
+@@ -1,4 +1,5 @@
+ import MarkdownIt from "markdown-it";
++import LinkifyIt from "linkify-it";
+ import anchor from "markdown-it-anchor";
+ import footnote from "markdown-it-footnote";
+ import taskLists from "markdown-it-task-lists";
+@@ -18,6 +19,14 @@
+   breaks: false,
+ });
+ 
++// markdown-it 15 bundles linkify-it 6, whose defaults changed link detection
++// (no bare-domain links, no user:pass@ URLs, Unicode punctuation ends links,
++// no IPv6 hosts, length caps). Keep linkify-it 5 (the engine markdown-it 14
++// used) so linkification output is unchanged. Its defaults are the old ones.
++// The cast is needed because markdown-it's bundled types describe linkify-it 6;
++// the runtime API markdown-it calls (test/match/matchAtStart) is the same.
++md.linkify = new LinkifyIt() as unknown as typeof md.linkify;
++
+ md.use(anchor, {
+   permalink: anchor.permalink.linkInsideHeader({
+     symbol: "#",
+@@ -83,7 +92,7 @@
+ const defaultLink = md.renderer.rules.link_open || ((tokens, idx, options, _env, self) =>
+   self.renderToken(tokens, idx, options));
+ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+-  const href = tokens[idx].attrGet("href") || "";
++  const href = String(tokens[idx].attrGet("href") ?? "");
+   if (/^https?:\/\//i.test(href)) {
+     tokens[idx].attrSet("target", "_blank");
+     tokens[idx].attrSet("rel", "noreferrer noopener");
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/src/types/shims.d.ts /srv/agentcmp/ws/md-marky.agent.r1/repo/src/types/shims.d.ts
+--- /srv/cases/c/md-marky/new/src/types/shims.d.ts	2026-11-29 22:26:37.036414057 +0800
++++ /srv/agentcmp/ws/md-marky.agent.r1/repo/src/types/shims.d.ts	2026-11-29 23:37:44.956319476 +0800
+@@ -9,6 +9,12 @@
+   export default plugin;
+ }
+ 
++declare module "markdown-it-footnote" {
++  import type MarkdownIt from "markdown-it";
++  const plugin: (md: MarkdownIt) => void;
++  export default plugin;
++}
++
+ declare module "markdown-it-front-matter" {
+   import type MarkdownIt from "markdown-it";
+   type FrontMatterCallback = (frontMatter: string) => void;

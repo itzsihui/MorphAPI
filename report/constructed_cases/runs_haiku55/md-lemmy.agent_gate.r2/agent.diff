@@ -1,0 +1,58 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-lemmy/new/src/shared/utils.ts /srv/agentcmp/ws/md-lemmy.agent_gate.r2/repo/src/shared/utils.ts
+--- /srv/cases/c/md-lemmy/new/src/shared/utils.ts	2026-11-29 22:26:38.193632030 +0800
++++ /srv/agentcmp/ws/md-lemmy.agent_gate.r2/repo/src/shared/utils.ts	2026-11-30 00:17:52.116462564 +0800
+@@ -1,8 +1,6 @@
+-import {
+-  default as MarkdownIt,
+-  PluginSimple,
+-  PluginWithParams,
+-  Token,
++import MarkdownIt, {
++  type MarkdownIt as MarkdownItInstance,
++  type Token,
+ } from "markdown-it";
+ import markdown_it_container from "markdown-it-container";
+ import markdown_it_bidi from "markdown-it-bidi";
+@@ -25,6 +23,10 @@
+   return typeof window !== "undefined";
+ }
+ 
++// The markdown-it plugins are untyped, so cast them to the plugin signatures.
++type PluginSimple = (md: MarkdownItInstance) => void;
++type PluginWithParams = (md: MarkdownItInstance, ...params: unknown[]) => void;
++
+ const spoilerConfig = {
+   validate: (params: string) => {
+     return params.trim().match(/^spoiler\s+(.*)$/);
+@@ -45,7 +47,7 @@
+ 
+ // Zero disables all rules.
+ // Only explicitly allow a limited set of rules safe for use in post titles.
+-export const mdLimited: MarkdownIt = new MarkdownIt("zero").enable([
++export const mdLimited: MarkdownItInstance = new MarkdownIt("zero").enable([
+   "emphasis",
+   "backticks",
+   "strikethrough",
+@@ -67,6 +69,22 @@
+   .use(markdown_it_ruby as PluginSimple)
+   .use(markdown_it_bidi as PluginSimple);
+ 
++// markdown-it 15 uses linkify-it 6, whose link rules differ from the v5 ones that
++// markdown-it 14 shipped with. Restore the previous behaviour so rendered output
++// does not change.
++md.linkify.set({
++  fuzzyLink: true,
++  fuzzyEmail: true,
++  fuzzyIP: false,
++  urlAuth: true,
++  maxLength: Number.MAX_SAFE_INTEGER, // v6 caps links at 10000 chars; v5 had no cap
++});
++// v6 ends a link at any Unicode punctuation character; v5 only at the ASCII set below.
++md.linkify.re.get_path_terminator = () =>
++  new RegExp(
++    `${md.linkify.re.src_ZCc}|${md.linkify.re.get_text_separators().source}|[()[\\]{}.,"'?!\\-;]`,
++  );
++
+ export function mdToHtml(text: string) {
+   return { __html: md.render(text) };
+ }

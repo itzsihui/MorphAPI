@@ -1,0 +1,477 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-euno/new/app/markdown.test.ts /srv/agentcmp/ws/md-euno.agent.r2/repo/app/markdown.test.ts
+--- /srv/cases/c/md-euno/new/app/markdown.test.ts	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-euno.agent.r2/repo/app/markdown.test.ts	2026-11-30 00:08:03.272427562 +0800
+@@ -0,0 +1,77 @@
++import { describe, expect, test } from "vitest";
++
++import { renderMarkdown } from "#~/markdown";
++
++// Expected outputs were rendered by markdown-it 14.3.3 / linkify-it 5.0.2 (the
++// versions used before the 15.x upgrade). They pin behaviour that 15.x changed,
++// see the "pre-15" comments in markdown.ts. If you intentionally accept new output
++// for one of these, update the expectation here in the same change.
++const cases: [input: string, expected: string][] = [
++  [
++    "Visit www.example.com/path or example.com for info.",
++    '<p>Visit <a href="http://www.example.com/path">www.example.com/path</a> or <a href="http://example.com">example.com</a> for info.</p>\n',
++  ],
++  [
++    "Mail support@euno.reactiflux.com or a@b.coftp, not a@b.c0m",
++    '<p>Mail <a href="mailto:support@euno.reactiflux.com">support@euno.reactiflux.com</a> or a@b.coftp, not a@b.c0m</p>\n',
++  ],
++  [
++    "Auth links: user:pass@example.com and https://user:pass@example.com/x",
++    '<p>Auth links: <a href="mailto:user:pass@example.com">user:pass@example.com</a> and <a href="https://user:pass@example.com/x">https://user:pass@example.com/x</a></p>\n',
++  ],
++  [
++    "访问https://example.com/路径。",
++    '<p>访问<a href="https://example.com/%E8%B7%AF%E5%BE%84%E3%80%82">https://example.com/路径。</a></p>\n',
++  ],
++  [
++    "（https://example.com/a）",
++    '<p>（<a href="https://example.com/a%EF%BC%89">https://example.com/a）</a></p>\n',
++  ],
++  [
++    "IDN host xn--e1afmkfd.xn--p1ai and example.com:443 with a port",
++    '<p>IDN host <a href="http://xn--e1afmkfd.xn--p1ai">пример.рф</a> and <a href="http://example.com:443">example.com:443</a> with a port</p>\n',
++  ],
++  [
++    "Local http://a.b:8080/x and //cdn.example.com/x.js",
++    '<p>Local <a href="http://a.b:8080/x">http://a.b:8080/x</a> and <a href="//cdn.example.com/x.js">//cdn.example.com/x.js</a></p>\n',
++  ],
++  [
++    '![alt `code` text](img.png "title")',
++    '<p><img src="img.png" alt="alt  text" title="title"></p>\n',
++  ],
++  [
++    "[dest](foo\\ bar) and [quote](<a b>)",
++    '<p>[dest](foo\\ bar) and <a href="a%20b">quote</a></p>\n',
++  ],
++  [
++    "<mailto:[::1]//> and <http://[::1]:8080/a>",
++    '<p><a href="mailto:%5B::1%5D//">mailto:[::1]//</a> and <a href="http://%5B::1%5D:8080/a">http://[::1]:8080/a</a></p>\n',
++  ],
++  ["x [`code`  `![i](**y", "<p>x [`code`  `![i](**y</p>\n"],
++  [
++    "&copy 2020 &amp; &notanentity; &#x1F600;",
++    "<p>&amp;copy 2020 &amp; &amp;notanentity; 😀</p>\n",
++  ],
++  [
++    "Terms -- dash --- em ... \"quotes\" 'single' (c)",
++    "<p>Terms – dash — em … “quotes” ‘single’ ©</p>\n",
++  ],
++  [
++    "# Heading\n\n* item\n* item two\n\n> quote with https://example.com/a(b)c.",
++    '<h1>Heading</h1>\n<ul>\n<li>item</li>\n<li>item two</li>\n</ul>\n<blockquote>\n<p>quote with <a href="https://example.com/a(b)c">https://example.com/a(b)c</a>.</p>\n</blockquote>\n',
++  ],
++  [
++    "<script>alert(1)</script> and <b>bold</b>",
++    "<p>&lt;script&gt;alert(1)&lt;/script&gt; and &lt;b&gt;bold&lt;/b&gt;</p>\n",
++  ],
++  [
++    "[ref]: https://example.com\n\nSee [ref] and [link](https://example.com/x?y=1#z).",
++    '<p>See <a href="https://example.com">ref</a> and <a href="https://example.com/x?y=1#z">link</a>.</p>\n',
++  ],
++];
++
++describe("renderMarkdown matches the pre-15 markdown-it output", () => {
++  test.each(cases)("%j", (input, expected) => {
++    expect(renderMarkdown(input)).toBe(expected);
++  });
++});
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-euno/new/app/markdown.ts /srv/agentcmp/ws/md-euno.agent.r2/repo/app/markdown.ts
+--- /srv/cases/c/md-euno/new/app/markdown.ts	2026-11-29 22:26:36.440476924 +0800
++++ /srv/agentcmp/ws/md-euno.agent.r2/repo/app/markdown.ts	2026-11-30 00:10:23.300435886 +0800
+@@ -1,14 +1,252 @@
++import { LinkifyIt, REBuilder } from "linkify-it";
+ import MarkdownIt from "markdown-it";
++import { encode as mdurlEncode } from "mdurl";
+ 
+ // Shared markdown renderer for any page sourced from first-party `.md` content.
+ //
+ // `html: false` escapes any raw HTML in the source, so the rendered output is
+ // safe to inject (no sanitizer needed) as long as the input stays first-party.
++//
++// markdown-it 15 / linkify-it 6 changed rendering in several places. The
++// overrides below pin the output to what markdown-it 14 / linkify-it 5 produced,
++// so the upgrade is not visible on the legal pages. Each override is marked
++// "pre-15" and can be dropped once the project decides to accept the new output
++// (then regenerate the expected outputs in `markdown.test.ts`).
++
++// linkify-it 5.x regex fragments. linkify-it 6.x rewrote the path grammar, dropped
++// the port from scheme-less links, added IPv6 hosts, and widened fuzzy email hosts.
++class LegacyREBuilder extends REBuilder {
++  // pre-15: Unicode punctuation (CJK 。、）) does not end a path, so it stays in
++  // the link. 6.x stops at any {P} character.
++  override get_path(): RegExp {
++    const zcc = this.src_ZCc;
++    const separators = this.get_text_separators().source;
++    const pseudo = this.get_pseudo_letter().source;
++    return new RegExp(
++      "(?:[/?#](?:" +
++        `(?!${zcc}|${separators}|[()[\\]{}.,"'?!\\-;]).|` +
++        `\\[(?:(?!${zcc}|\\]).)*\\]|` +
++        `\\((?:(?!${zcc}|[)]).)*\\)|` +
++        `\\{(?:(?!${zcc}|[}]).)*\\}|` +
++        `\\"(?:(?!${zcc}|["]).)+\\"|` +
++        `\\'(?:(?!${zcc}|[']).)+\\'|` +
++        `\\'(?=${pseudo}|[-])|` +
++        `\\.{2,}[a-zA-Z0-9%/&]|` +
++        `\\.(?!${zcc}|[.]|$)|` +
++        `\\-+|` +
++        `,(?!${zcc}|$)|` +
++        `;(?!${zcc}|$)|` +
++        `\\!+(?!${zcc}|[!]|$)|` +
++        `\\?(?!${zcc}|[?]|$)` +
++        ")+|\\/)?",
++    );
++  }
++
++  // pre-15: scheme-less links keep an optional port (`example.com:8080`).
++  // IPv4 hosts are not linkified without a scheme (fuzzyIP is off).
++  override get_fuzzy_url_host_port(): RegExp {
++    const domain = this.get_domain().source;
++    const tld = this.get_tld().source;
++    return new RegExp(
++      `(?:(?:(?:${domain})\\.)+(?:${tld}))` +
++        this.get_port().source +
++        this.get_host_terminator().source,
++    );
++  }
++
++  // pre-15: `//host` and `http://host` hosts have no IPv6 literal and no cap on
++  // the number of labels.
++  override get_url_host_port(): RegExp {
++    const domain = this.get_domain().source;
++    return new RegExp(
++      `(?:(?:(?:${domain})\\.)*${domain})` +
++        this.get_port().source +
++        this.get_host_terminator().source,
++    );
++  }
++
++  override get_relative_proto_validator(): RegExp {
++    const domain = this.get_domain().source;
++    return new RegExp(
++      this.get_auth().source +
++        `(?:localhost|(?:(?:${domain})\\.)+${this.get_domain_root().source})` +
++        this.get_port().source +
++        this.get_host_terminator().source +
++        this.get_path().source,
++      "iy",
++    );
++  }
++
++  // pre-15: mailto hosts have no IPv6 literal and no label cap.
++  override get_mail_host(): RegExp {
++    const domain = this.get_domain().source;
++    return new RegExp(
++      `(?:(?:(?:${domain})\\.)*${domain})` + this.get_host_terminator().source,
++    );
++  }
++
++  // pre-15: fuzzy emails need a known TLD (`a@b.coftp` is not an email), while
++  // 6.x accepts any `word.word` host.
++  override get_fuzzy_mail_host(): RegExp {
++    const domain = this.get_domain().source;
++    const tld = this.get_tld().source;
++    return new RegExp(
++      `(?:${this.get_ipv4_addr().source}|(?:(?:(?:${domain})\\.)+(?:${tld})))` +
++        this.get_host_terminator().source,
++    );
++  }
++
++  // pre-15: local parts use the 5.x character set, not the RFC 5322 atom set.
++  override get_mail_name(): RegExp {
++    return /[-;:&=+$,.a-zA-Z0-9_][-;:&=+$,".a-zA-Z0-9_]{0,63}/;
++  }
++}
++
++const rebuilder = new LegacyREBuilder();
++const linkify = new LinkifyIt({
++  fuzzyLink: true,
++  urlAuth: true,
++  rebuilder,
++});
++
++// pre-15 `linkify.test()` / `match()` semantics. markdown-it 14 gated the core
++// linkify rule on the loose `pretest()` and only ran the strict `test()` on each
++// text token; markdown-it 15 calls `test()` for both. So `test()` becomes the
++// loose gate, and `match()` applies the strict check per token.
++const hostFuzzyTest = new RegExp(
++  `localhost|www\\.|\\.\\d{1,3}\\.|(?:\\.(?:${rebuilder.get_tld().source})(?:${rebuilder.src_ZPCc}|>|$))`,
++  "i",
++);
++const linkNoIpFuzzy = new RegExp(rebuilder.get_fuzzy_link_search().source, "i");
++const emailFuzzy = new RegExp(
++  `(^|${rebuilder.get_text_separators().source}|"|\\(|${rebuilder.src_ZCc})` +
++    `(${rebuilder.get_mail_name().source}@${rebuilder.get_fuzzy_mail_host().source})`,
++  "i",
++);
++const schemaTest = new RegExp(rebuilder.get_schema_search().source, "i");
++const pretest = new RegExp(
++  `(${schemaTest.source})|(${hostFuzzyTest.source})|@`,
++  "i",
++);
++
++function strictTest(text: string): boolean {
++  if (!text.length) return false;
++  const schemaRe = rebuilder.get_schema_search();
++  schemaRe.lastIndex = 0;
++  let m: RegExpExecArray | null;
++  while ((m = schemaRe.exec(text)) !== null) {
++    const schema = m[2];
++    if (
++      schema !== undefined &&
++      linkify.testSchemaAt(text, schema, schemaRe.lastIndex)
++    ) {
++      return true;
++    }
++  }
++  // fuzzyLink, fuzzyEmail and the `http:`/`mailto:` schemas are enabled above.
++  if (hostFuzzyTest.test(text) && linkNoIpFuzzy.test(text)) return true;
++  if (text.includes("@") && emailFuzzy.test(text)) return true;
++  return false;
++}
++
++const linkifyMatch = linkify.match.bind(linkify);
++linkify.test = (text: string) => pretest.test(text);
++linkify.match = (text: string) =>
++  (strictTest(text) ? linkifyMatch(text) : null) ?? [];
++
+ const md = new MarkdownIt({
+   html: false,
+   linkify: true,
+   typographer: true,
+ });
++md.linkify = linkify;
++
++// pre-15 link normalization. 15.x encodes URL components one by one and leaves
++// bracketed (IPv6) hosts raw; 14.x encoded the whole formatted URL. Encoding the
++// 15.x result again gives the 14.x output.
++const normalizeLink15 = md.normalizeLink.bind(md);
++md.normalizeLink = (url: string) => mdurlEncode(normalizeLink15(url));
++
++// pre-15 backtick scanner. 15.x precomputes closer positions, which changes the
++// result for an unmatched `[` before a code span followed by two spaces, e.g.
++// "x [`a`  `b" (14.x: no code span; 15.x: `a` is code).
++md.inline.ruler.at("backticks", (state, silent) => {
++  const start = state.pos;
++  if (state.src.charCodeAt(start) !== 0x60 /* ` */) return false;
++  let pos = start + 1;
++  const max = state.posMax;
++  while (pos < max && state.src.charCodeAt(pos) === 0x60) pos++;
++  const marker = state.src.slice(start, pos);
++  const openerLength = marker.length;
++  if (state.backticksScanned && (state.backticks[openerLength] || 0) <= start) {
++    if (!silent) state.pending += marker;
++    state.pos += openerLength;
++    return true;
++  }
++  let matchEnd = pos;
++  let matchStart: number;
++  while ((matchStart = state.src.indexOf("`", matchEnd)) !== -1) {
++    matchEnd = matchStart + 1;
++    while (matchEnd < max && state.src.charCodeAt(matchEnd) === 0x60)
++      matchEnd++;
++    const closerLength = matchEnd - matchStart;
++    if (closerLength === openerLength) {
++      if (!silent) {
++        const token = state.push("code_inline", "code", 0);
++        token.markup = marker;
++        token.content = state.src
++          .slice(pos, matchStart)
++          .replace(/\n/g, " ")
++          .replace(/^ (.+) $/, "$1");
++      }
++      state.pos = matchEnd;
++      return true;
++    }
++    state.backticks[closerLength] = matchStart;
++  }
++  state.backticksScanned = true;
++  if (!silent) state.pending += marker;
++  state.pos += openerLength;
++  return true;
++});
++
++// pre-15 image alt text. 15.x includes inline code content (#1142); 14.x dropped
++// it, so `![a `b` c](x.png)` gets alt="a  c" instead of alt="a b c".
++interface AltToken {
++  type: string;
++  content: string;
++  children: AltToken[] | null;
++}
++function altTextBefore15(tokens: AltToken[] | null): string {
++  let result = "";
++  for (const t of tokens ?? []) {
++    switch (t.type) {
++      case "text":
++        result += t.content;
++        break;
++      case "image":
++        result += altTextBefore15(t.children);
++        break;
++      case "html_inline":
++      case "html_block":
++        result += t.content;
++        break;
++      case "softbreak":
++      case "hardbreak":
++        result += "\n";
++        break;
++      default:
++      // code_inline and other tokens are skipped, as in 14.x.
++    }
++  }
++  return result;
++}
++md.renderer.rules.image = (tokens, idx, options, _env, self) => {
++  const token = tokens[idx];
++  const altAttr = token.attrs?.[token.attrIndex("alt")];
++  if (altAttr) altAttr[1] = altTextBefore15(token.children);
++  return self.renderToken(tokens, idx, options);
++};
+ 
+ export function renderMarkdown(markdown: string): string {
+   return md.render(markdown);
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-euno/new/notes/2026-11-30_1_markdown-it-15-upgrade.md /srv/agentcmp/ws/md-euno.agent.r2/repo/notes/2026-11-30_1_markdown-it-15-upgrade.md
+--- /srv/cases/c/md-euno/new/notes/2026-11-30_1_markdown-it-15-upgrade.md	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-euno.agent.r2/repo/notes/2026-11-30_1_markdown-it-15-upgrade.md	2026-11-30 00:11:47.224440874 +0800
+@@ -0,0 +1,52 @@
++# markdown-it 15.0.3 upgrade: keep legal-page output identical
++
++## Scope
++
++Only consumer: `app/markdown.ts` (`renderMarkdown`), used by `app/legal/LegalPage.tsx` for `TERMS_OF_SERVICE.md` and `PRIVACY_POLICY.md` (`?raw` imports), on both server and client. Nothing else in the app uses markdown-it, linkify-it, or mdurl.
++
++## Baseline
++
++The pre-upgrade lockfile was not available (no git in the working copy), so the baseline is **markdown-it 14.3.3 + linkify-it 5.0.2 + entities 4.5.0**, installed into a scratch dir. Use that as the reference if you need to regenerate outputs.
++
++## Decisions
++
++- **Behaviour is pinned, not accepted.** The brief was "behave exactly as before", so every 15.x / linkify-it 6 change that is reachable from `renderMarkdown` is overridden to the 14.x result. Each override is commented `pre-15` in `app/markdown.ts`. Drop them only as a deliberate decision, and regenerate the expectations in `app/markdown.test.ts`.
++- **Public hooks only, no `node_modules` edits.** Overrides use the `REBuilder` subclass (`rebuilder` option), `linkify.test/match`, `md.normalizeLink`, `md.renderer.rules.image`, and `md.inline.ruler.at("backticks")`.
++- **Direct deps added** (same resolved versions markdown-it already uses, so no installs): `linkify-it@^6.1.0`, `mdurl@^2.1.0`. Lockfile updated with `npm install --package-lock-only`.
++- **Removed `@types/markdown-it`** (15.x bundles types, per the upgrade notes). The lockfile also drops the stale `@types/linkify-it` and `@types/mdurl`.
++
++## What was changed and why
++
++| Area | 15.x / linkify-it 6 change | Restored by |
++| --- | --- | --- |
++| linkify defaults | `fuzzyLink` off; `urlAuth` off | `fuzzyLink: true, urlAuth: true` |
++| path grammar | Unicode `{P}` ends links (CJK `。）`) | `get_path()` = linkify-it 5 path |
++| scheme-less ports | `example.com:443` not linked | `get_fuzzy_url_host_port()` keeps port |
++| hosts | IPv6 hosts; uncapped label counts | `get_url_host_port()`, `get_relative_proto_validator()`, `get_mail_host()` |
++| fuzzy email | any `a@b.cc` linked (no TLD check) | `get_fuzzy_mail_host()` requires known TLD |
++| email local part | RFC 5322 atoms | `get_mail_name()` 5.x set |
++| `test()` gate | 14 used `pretest()` for the core gate, strict `test()` per token | `test()` = pretest; `match()` gated by strict test |
++| link URLs | `normalizeLink` encodes components; IPv6 brackets raw | re-encode with `mdurl.encode` |
++| backticks | closer-cache rewrite changes `x [`a`  `b` | 14.x `backticks` rule |
++| image alt | includes code content (#1142) | 14.x alt text (code dropped) |
++
++Things that are unchanged in 15.x and were checked, not overridden: reference definitions (`strip_references`, #1055), entity decoding (all 1,446 named entities, with and without `;`), lowercase HTML block starts with `html: false`, and backslash-before-space in destinations.
++
++## Verification
++
++- **Differential fuzz** (~280k random inputs built from URL, CJK, entity, bracket and backtick fragments, 7 seeds): 0 render differences vs 14.3.3 through the real `app/markdown.ts`.
++- **First-party corpus** (TERMS, PRIVACY, CONTRIBUTING, README, DONE, aesthetic/_, notes/_) plus 65 hand-written edge cases: 0 differences.
++- **All named entities** (1,446) x4 variants: 0 differences.
++- **Regression test** `app/markdown.test.ts`: 16 cases with 14.x expectations. Against unpatched 15.0.3, 9 of 16 fail, so the test does catch the upgrade.
++- `npm run lint` (zero warnings), `npm run typecheck`, `npm run build:app`: pass.
++
++## Known residuals
++
++- `linkify.match()` alone still differs on a handful of contrived composite inputs (several schemes back to back, e.g. `http://https://ftp://…` with trailing punctuation), about 1 in 10k random junk strings. None of these reached rendered output in the fuzz runs. Fixing it would mean porting all of linkify-it 5's matching loop.
++- Full `vitest run`: 8 files fail with `Could not locate the bindings file` (`better_sqlite3.node` is not built in this environment). That is an environment issue, not markdown. Needs `npm rebuild better-sqlite3` on a machine with toolchain access.
++- No browser check: the app can't start here without the sqlite binding. The legal pages use `renderMarkdown` directly, so the fuzz and corpus checks cover the same path.
++
++## If you upgrade again
++
++1. Keep `app/markdown.test.ts` green. Its expectations are 14.x output.
++2. Re-run the old-vs-new comparison (install the old version in a scratch dir, render the same corpus, diff) before dropping any `pre-15` override.
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-euno/new/package-lock.json /srv/agentcmp/ws/md-euno.agent.r2/repo/package-lock.json
+--- /srv/cases/c/md-euno/new/package-lock.json	2026-11-29 22:44:33.896129790 +0800
++++ /srv/agentcmp/ws/md-euno.agent.r2/repo/package-lock.json	2026-11-30 00:04:29.817792523 +0800
+@@ -39,9 +39,11 @@
+         "isbot": "^5",
+         "kysely": "^0.28.10",
+         "kysely-ctl": "^0.20.0",
++        "linkify-it": "^6.1.0",
+         "lodash-es": "^4.17.21",
+         "lru-cache": "^11.1.0",
+         "markdown-it": "^15.0.3",
++        "mdurl": "^2.1.0",
+         "node-cron": "^3.0.0",
+         "node-emoji": "^2.2.0",
+         "node-fetch": "^3.3.2",
+@@ -67,7 +69,6 @@
+         "@types/better-sqlite3": "^7.5.0",
+         "@types/eslint": "^9.6.1",
+         "@types/express": "^4.17.21",
+-        "@types/markdown-it": "^14.1.2",
+         "@types/node": "^24",
+         "@types/node-cron": "^3.0.1",
+         "@types/open-graph-scraper": "^4.8.1",
+@@ -3489,13 +3490,6 @@
+       "dev": true,
+       "license": "MIT"
+     },
+-    "node_modules/@types/linkify-it": {
+-      "version": "5.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/linkify-it/-/linkify-it-5.0.0.tgz",
+-      "integrity": "sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==",
+-      "dev": true,
+-      "license": "MIT"
+-    },
+     "node_modules/@types/lodash": {
+       "version": "4.17.27",
+       "resolved": "https://registry.npmjs.org/@types/lodash/-/lodash-4.17.27.tgz",
+@@ -3511,24 +3505,6 @@
+         "@types/lodash": "*"
+       }
+     },
+-    "node_modules/@types/markdown-it": {
+-      "version": "14.2.0",
+-      "resolved": "https://registry.npmjs.org/@types/markdown-it/-/markdown-it-14.2.0.tgz",
+-      "integrity": "sha512-NoQ2yGlLWj4wpxMs+TYmRKk3thDrQ97agr7sFqfLsAlvoS8SNQuTrlObhFqG9iugdTtgOE9jpJ6FNM4ZGsa5xQ==",
+-      "dev": true,
+-      "license": "MIT",
+-      "dependencies": {
+-        "@types/linkify-it": "^5",
+-        "@types/mdurl": "^2"
+-      }
+-    },
+-    "node_modules/@types/mdurl": {
+-      "version": "2.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/mdurl/-/mdurl-2.0.0.tgz",
+-      "integrity": "sha512-RGdgjQUZba5p6QEFAVx2OGb8rQDL/cPRG7GiedRzMcJ1tYnUANBncjbSB1NRGwbvjcPeikRABz2nshyPk1bhWg==",
+-      "dev": true,
+-      "license": "MIT"
+-    },
+     "node_modules/@types/mime": {
+       "version": "1.3.5",
+       "resolved": "https://registry.npmjs.org/@types/mime/-/mime-1.3.5.tgz",
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-euno/new/package.json /srv/agentcmp/ws/md-euno.agent.r2/repo/package.json
+--- /srv/cases/c/md-euno/new/package.json	2026-11-29 22:44:33.768129782 +0800
++++ /srv/agentcmp/ws/md-euno.agent.r2/repo/package.json	2026-11-30 00:04:28.664416851 +0800
+@@ -76,8 +76,10 @@
+     "kysely": "^0.28.10",
+     "kysely-ctl": "^0.20.0",
+     "lodash-es": "^4.17.21",
++    "linkify-it": "^6.1.0",
+     "lru-cache": "^11.1.0",
+     "markdown-it": "^15.0.3",
++    "mdurl": "^2.1.0",
+     "node-cron": "^3.0.0",
+     "node-emoji": "^2.2.0",
+     "node-fetch": "^3.3.2",
+@@ -103,7 +105,6 @@
+     "@types/better-sqlite3": "^7.5.0",
+     "@types/eslint": "^9.6.1",
+     "@types/express": "^4.17.21",
+-    "@types/markdown-it": "^14.1.2",
+     "@types/node": "^24",
+     "@types/node-cron": "^3.0.1",
+     "@types/open-graph-scraper": "^4.8.1",

@@ -1,0 +1,54 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-lemmy/new/src/shared/utils.ts /srv/agentcmp/ws/md-lemmy.agent.r1/repo/src/shared/utils.ts
+--- /srv/cases/c/md-lemmy/new/src/shared/utils.ts	2026-11-29 22:26:38.193632030 +0800
++++ /srv/agentcmp/ws/md-lemmy.agent.r1/repo/src/shared/utils.ts	2026-11-29 23:43:57.272341607 +0800
+@@ -1,7 +1,6 @@
+ import {
+   default as MarkdownIt,
+-  PluginSimple,
+-  PluginWithParams,
++  MarkdownIt as MarkdownItType,
+   Token,
+ } from "markdown-it";
+ import markdown_it_container from "markdown-it-container";
+@@ -11,6 +10,10 @@
+ import markdown_it_sub from "markdown-it-sub";
+ import markdown_it_sup from "markdown-it-sup";
+ 
++// markdown-it 15 no longer exports these plugin types.
++type PluginSimple = (md: MarkdownItType) => void;
++type PluginWithParams = (md: MarkdownItType, ...params: any[]) => void;
++
+ const SHORTNUM_SI_FORMAT = new Intl.NumberFormat("en-US", {
+   maximumFractionDigits: 1,
+   notation: "compact",
+@@ -45,7 +48,7 @@
+ 
+ // Zero disables all rules.
+ // Only explicitly allow a limited set of rules safe for use in post titles.
+-export const mdLimited: MarkdownIt = new MarkdownIt("zero").enable([
++export const mdLimited: MarkdownItType = new MarkdownIt("zero").enable([
+   "emphasis",
+   "backticks",
+   "strikethrough",
+@@ -55,7 +58,7 @@
+   return { __html: mdLimited.renderInline(text) };
+ }
+ 
+-export const md = new MarkdownIt({
++export const md: MarkdownItType = new MarkdownIt({
+   html: true,
+   linkify: true,
+   typographer: true,
+@@ -67,6 +70,12 @@
+   .use(markdown_it_ruby as PluginSimple)
+   .use(markdown_it_bidi as PluginSimple);
+ 
++// linkify-it 6 (used by markdown-it 15) changed these defaults. Restore the
++// linkify-it 5 behaviour that markdown-it 14 had: bare domains like
++// "lemmy.ml" are auto-linked, and URLs containing "user:pass@" are not
++// rejected.
++md.linkify.set({ fuzzyLink: true, urlAuth: true });
++
+ export function mdToHtml(text: string) {
+   return { __html: md.render(text) };
+ }

@@ -1,0 +1,68 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-beads/new/app/utils/markdown.ts /srv/agentcmp/ws/md-beads.agent.r1/repo/app/utils/markdown.ts
+--- /srv/cases/c/md-beads/new/app/utils/markdown.ts	2026-11-29 22:27:35.897608529 +0800
++++ /srv/agentcmp/ws/md-beads.agent.r1/repo/app/utils/markdown.ts	2026-11-29 23:54:27.428379066 +0800
+@@ -12,6 +12,31 @@
+   linkify: true, // Auto-convert URLs to links
+ })
+ 
++// markdown-it 15 bundles linkify-it 6, whose defaults differ from the linkify-it 5
++// defaults used by markdown-it 14. Restore the previous link detection so rendered
++// output is unchanged:
++// - fuzzyLink: bare domains without a scheme (e.g. "example.com") are linked again
++// - urlAuth: "user:pass@" segments are scanned as part of URLs
++// - maxLength: no 10000-character cap on link length (linkify-it 5 had none)
++md.linkify.set({
++  fuzzyLink: true,
++  urlAuth: true,
++  maxLength: 2 ** 31 - 1,
++})
++
++// linkify-it 6 added IPv6 host support (e.g. "http://[::1]:8080/"), which linkify-it 5
++// did not link. Drop those matches so they stay plain text as before.
++const IPV6_URL_RE = /^(?:[a-z][a-z0-9+.-]*:)?\/\/\[/i
++const IPV6_MAILTO_RE = /^mailto:[^@]*@\[IPv6:/i
++const isIpv6Match = (m: { url: string }) => IPV6_URL_RE.test(m.url) || IPV6_MAILTO_RE.test(m.url)
++const linkifyMatch = md.linkify.match.bind(md.linkify)
++const linkifyMatchAtStart = md.linkify.matchAtStart.bind(md.linkify)
++md.linkify.match = text => linkifyMatch(text)?.filter(m => !isIpv6Match(m)) ?? null
++md.linkify.matchAtStart = text => {
++  const m = linkifyMatchAtStart(text)
++  return m && !isIpv6Match(m) ? m : null
++}
++
+ // Configure links to open in new tab with security attributes
+ const defaultRender =
+   md.renderer.rules.link_open ||
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-beads/new/tests/utils/markdown.test.ts /srv/agentcmp/ws/md-beads.agent.r1/repo/tests/utils/markdown.test.ts
+--- /srv/cases/c/md-beads/new/tests/utils/markdown.test.ts	2026-11-29 22:27:35.913121052 +0800
++++ /srv/agentcmp/ws/md-beads.agent.r1/repo/tests/utils/markdown.test.ts	2026-11-29 23:54:48.401297053 +0800
+@@ -210,4 +210,29 @@
+     expect(html).toContain('<ul>')
+     expect(html).toContain('<li>')
+   })
++
++  // Link detection matches the linkify-it 5 defaults used before the markdown-it 15 upgrade
++  describe('link detection (pre-15 behaviour)', () => {
++    it('links bare domains without a scheme', () => {
++      const html = renderMarkdown('see example.com/path today')
++      expect(html).toContain('href="http://example.com/path"')
++    })
++
++    it('links URLs containing user:pass authentication', () => {
++      const html = renderMarkdown('http://user:pass@host.com/x')
++      expect(html).toContain('href="http://user:pass@host.com/x"')
++    })
++
++    it('does not link IPv6 host URLs', () => {
++      const html = renderMarkdown('http://[::1]:8080/a')
++      expect(html).not.toContain('<a ')
++      expect(html).toContain('http://[::1]:8080/a')
++    })
++
++    it('links URLs longer than 10000 characters', () => {
++      const url = 'https://example.com/' + 'a'.repeat(12000)
++      const html = renderMarkdown(url)
++      expect(html).toContain(`href="${url}"`)
++    })
++  })
+ })

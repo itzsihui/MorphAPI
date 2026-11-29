@@ -1,0 +1,93 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-gisto/new/src/lib/markdown.test.ts /srv/agentcmp/ws/md-gisto.agent.r2/repo/src/lib/markdown.test.ts
+--- /srv/cases/c/md-gisto/new/src/lib/markdown.test.ts	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-gisto.agent.r2/repo/src/lib/markdown.test.ts	2026-11-30 00:16:16.364456873 +0800
+@@ -0,0 +1,27 @@
++import { describe, expect, it } from 'vitest';
++
++import { createMarkdown } from '@/lib/markdown';
++
++describe('createMarkdown', () => {
++  const md = createMarkdown();
++
++  it('linkifies bare domains (fuzzy links)', () => {
++    expect(md.render('Visit example.com today')).toContain(
++      '<a href="http://example.com" target="_blank" rel="noreferrer noopener">example.com</a>'
++    );
++  });
++
++  it('linkifies URLs with user:pass authentication', () => {
++    expect(md.render('https://user:pass@example.com/x')).toContain(
++      'href="https://user:pass@example.com/x"'
++    );
++  });
++
++  it('keeps inline code out of image alt text', () => {
++    expect(md.render('![a `code` b](img.png)')).toContain('alt="a  b"');
++  });
++
++  it('keeps plain image alt text', () => {
++    expect(md.render('![plain alt](img.png)')).toContain('alt="plain alt"');
++  });
++});
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-gisto/new/src/lib/markdown.ts /srv/agentcmp/ws/md-gisto.agent.r2/repo/src/lib/markdown.ts
+--- /srv/cases/c/md-gisto/new/src/lib/markdown.ts	2026-11-29 22:26:38.821311411 +0800
++++ /srv/agentcmp/ws/md-gisto.agent.r2/repo/src/lib/markdown.ts	2026-11-30 00:16:16.162755450 +0800
+@@ -1,5 +1,5 @@
+ import hljs from 'highlight.js';
+-import markdownIt from 'markdown-it';
++import markdownIt, { type MarkdownIt, type Token } from 'markdown-it';
+ 
+ import { upperCaseFirst } from '@/utils';
+ 
+@@ -24,13 +24,50 @@
+ };
+ 
+ /**
++ * Plain-text form of inline tokens, used for image `alt` attributes.
++ * Mirrors markdown-it 14, which omitted inline code from alt text. markdown-it 15
++ * includes it, so it is excluded here to keep rendered output unchanged.
++ */
++const altText = (tokens: Token[]): string =>
++  tokens
++    .map((token) => {
++      switch (token.type) {
++        case 'text':
++          return token.content;
++        case 'image':
++          return altText(token.children ?? []);
++        case 'html_inline':
++        case 'html_block':
++          return token.content;
++        case 'softbreak':
++        case 'hardbreak':
++          return '\n';
++        default:
++          return '';
++      }
++    })
++    .join('');
++
++/**
+  * Single source of truth for markdown rendering. Every surface that renders
+  * markdown (snippet preview, kind views) builds on this configuration so link
+  * and code output stays identical.
+  */
+-export const createMarkdown = (): markdownIt => {
++export const createMarkdown = (): MarkdownIt => {
+   const md = markdownIt({ html: true, linkify: true, typographer: true, highlight });
+ 
++  // linkify-it 6 disabled these by default; markdown-it 14 enabled them.
++  md.linkify.set({ fuzzyLink: true, urlAuth: true });
++
++  md.renderer.rules.image = (tokens, idx, options, _env, self) => {
++    const token = tokens[idx];
++    const alt = token.attrIndex('alt');
++    if (alt >= 0 && token.attrs) {
++      token.attrs[alt][1] = altText(token.children ?? []);
++    }
++    return self.renderToken(tokens, idx, options);
++  };
++
+   const defaultLinkRender =
+     md.renderer.rules.link_open ||
+     ((tokens, index, options, _env, self) => self.renderToken(tokens, index, options));

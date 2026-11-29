@@ -1,0 +1,47 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-lemmy/new/src/shared/utils.ts /srv/agentcmp/ws/md-lemmy.agent.r2/repo/src/shared/utils.ts
+--- /srv/cases/c/md-lemmy/new/src/shared/utils.ts	2026-11-29 22:26:38.193632030 +0800
++++ /srv/agentcmp/ws/md-lemmy.agent.r2/repo/src/shared/utils.ts	2026-11-30 00:10:32.420436428 +0800
+@@ -1,8 +1,6 @@
+-import {
+-  default as MarkdownIt,
+-  PluginSimple,
+-  PluginWithParams,
+-  Token,
++import MarkdownIt, {
++  type MarkdownIt as MarkdownItType,
++  type Token,
+ } from "markdown-it";
+ import markdown_it_container from "markdown-it-container";
+ import markdown_it_bidi from "markdown-it-bidi";
+@@ -11,6 +9,10 @@
+ import markdown_it_sub from "markdown-it-sub";
+ import markdown_it_sup from "markdown-it-sup";
+ 
++// markdown-it 15's bundled typings no longer export these plugin helper types.
++type PluginSimple = (md: MarkdownItType) => void;
++type PluginWithParams = (md: MarkdownItType, ...params: unknown[]) => void;
++
+ const SHORTNUM_SI_FORMAT = new Intl.NumberFormat("en-US", {
+   maximumFractionDigits: 1,
+   notation: "compact",
+@@ -45,7 +47,7 @@
+ 
+ // Zero disables all rules.
+ // Only explicitly allow a limited set of rules safe for use in post titles.
+-export const mdLimited: MarkdownIt = new MarkdownIt("zero").enable([
++export const mdLimited: MarkdownItType = new MarkdownIt("zero").enable([
+   "emphasis",
+   "backticks",
+   "strikethrough",
+@@ -67,6 +69,11 @@
+   .use(markdown_it_ruby as PluginSimple)
+   .use(markdown_it_bidi as PluginSimple);
+ 
++// markdown-it 15 (linkify-it 6) disables fuzzy links (e.g. "example.com" with
++// no scheme) and URL authentication scanning by default. Re-enable them so
++// linkification matches the previous behaviour.
++md.linkify.set({ fuzzyLink: true, urlAuth: true });
++
+ export function mdToHtml(text: string) {
+   return { __html: md.render(text) };
+ }

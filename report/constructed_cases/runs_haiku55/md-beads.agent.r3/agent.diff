@@ -1,0 +1,52 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-beads/new/app/utils/markdown.ts /srv/agentcmp/ws/md-beads.agent.r3/repo/app/utils/markdown.ts
+--- /srv/cases/c/md-beads/new/app/utils/markdown.ts	2026-11-29 22:27:35.897608529 +0800
++++ /srv/agentcmp/ws/md-beads.agent.r3/repo/app/utils/markdown.ts	2026-11-30 00:38:07.500534811 +0800
+@@ -12,6 +12,17 @@
+   linkify: true, // Auto-convert URLs to links
+ })
+ 
++// markdown-it 15 (linkify-it 6) changed linkify defaults: fuzzy links (bare
++// "example.com") off, URL auth scan off, and URLs capped at 10000 chars.
++// Restore the 14.x (linkify-it 5) behaviour so rendered output is unchanged.
++md.linkify.set({
++  fuzzyLink: true,
++  fuzzyEmail: true,
++  fuzzyIP: false,
++  urlAuth: true,
++  maxLength: 1e9,
++})
++
+ // Configure links to open in new tab with security attributes
+ const defaultRender =
+   md.renderer.rules.link_open ||
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-beads/new/tests/utils/markdown.test.ts /srv/agentcmp/ws/md-beads.agent.r3/repo/tests/utils/markdown.test.ts
+--- /srv/cases/c/md-beads/new/tests/utils/markdown.test.ts	2026-11-29 22:27:35.913121052 +0800
++++ /srv/agentcmp/ws/md-beads.agent.r3/repo/tests/utils/markdown.test.ts	2026-11-30 00:38:10.316534978 +0800
+@@ -189,6 +189,27 @@
+     expect(html).toContain('rel="noopener noreferrer"')
+   })
+ 
++  it('auto-links bare domains (fuzzy links)', () => {
++    const html = renderMarkdown('see example.com/path for details')
++    expect(html).toContain('href="http://example.com/path"')
++  })
++
++  it('auto-links fuzzy emails', () => {
++    const html = renderMarkdown('mail foo@bar.com please')
++    expect(html).toContain('href="mailto:foo@bar.com"')
++  })
++
++  it('auto-links URLs containing credentials', () => {
++    const html = renderMarkdown('http://user:pass@host.example.com/x')
++    expect(html).toContain('href="http://user:pass@host.example.com/x"')
++  })
++
++  it('auto-links very long URLs', () => {
++    const url = `https://example.com/${'a/'.repeat(6000)}`
++    const html = renderMarkdown(url)
++    expect(html).toContain(`href="${url}"`)
++  })
++
+   it('strips images from output', () => {
+     const html = renderMarkdown('text ![alt](img.png) more')
+     expect(html).not.toContain('<img')

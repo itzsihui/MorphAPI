@@ -1,0 +1,84 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-gisto/new/src/lib/markdown.test.ts /srv/agentcmp/ws/md-gisto.agent_gate.r1/repo/src/lib/markdown.test.ts
+--- /srv/cases/c/md-gisto/new/src/lib/markdown.test.ts	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-gisto.agent_gate.r1/repo/src/lib/markdown.test.ts	2026-11-30 00:01:00.964402459 +0800
+@@ -0,0 +1,38 @@
++import { describe, expect, it } from 'vitest';
++
++import { createMarkdown } from './markdown.ts';
++
++// Expected values were captured from the markdown-it 14 / linkify-it 5 output
++// that the app shipped before the markdown-it 15 upgrade.
++describe('createMarkdown linkify defaults', () => {
++  const md = createMarkdown();
++
++  it('links URLs without a scheme (fuzzy links)', () => {
++    expect(md.render('example.org/docs')).toContain('href="http://example.org/docs"');
++    expect(md.render('www.example.com/a')).toContain('href="http://www.example.com/a"');
++  });
++
++  it('links bare emails (fuzzy emails)', () => {
++    expect(md.render('Mail foo.bar@baz.co.uk now')).toContain('href="mailto:foo.bar@baz.co.uk"');
++  });
++
++  it('keeps URL auth parts in the link', () => {
++    expect(md.render('auth http://user:pass@host.example.com/x')).toContain(
++      'href="http://user:pass@host.example.com/x"'
++    );
++  });
++
++  it('ends a link before trailing punctuation and CJK text', () => {
++    const html = md.render('trailing example.com.');
++    expect(html).toContain('>example.com</a>.');
++    const cjk = md.render('site example.com，中文 and example.net。日本語');
++    expect(cjk).toContain('href="http://example.com"');
++    expect(cjk).toContain('>example.com</a>，中文');
++  });
++});
++
++describe('createMarkdown image alt text', () => {
++  it('drops inline code from alt text', () => {
++    expect(createMarkdown().render('![alt `code` text](img.png)')).toContain('alt="alt  text"');
++  });
++});
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-gisto/new/src/lib/markdown.ts /srv/agentcmp/ws/md-gisto.agent_gate.r1/repo/src/lib/markdown.ts
+--- /srv/cases/c/md-gisto/new/src/lib/markdown.ts	2026-11-29 22:26:38.821311411 +0800
++++ /srv/agentcmp/ws/md-gisto.agent_gate.r1/repo/src/lib/markdown.ts	2026-11-30 00:01:00.940402457 +0800
+@@ -1,5 +1,5 @@
+ import hljs from 'highlight.js';
+-import markdownIt from 'markdown-it';
++import markdownIt, { type MarkdownIt } from 'markdown-it';
+ 
+ import { upperCaseFirst } from '@/utils';
+ 
+@@ -28,9 +28,30 @@
+  * markdown (snippet preview, kind views) builds on this configuration so link
+  * and code output stays identical.
+  */
+-export const createMarkdown = (): markdownIt => {
++export const createMarkdown = (): MarkdownIt => {
+   const md = markdownIt({ html: true, linkify: true, typographer: true, highlight });
+ 
++  // markdown-it 15 ships linkify-it 6, which changed the link detection defaults
++  // (no fuzzy links, no URL auth scan, 10000 char cap). Restore the previous
++  // defaults so the same text is linkified as before.
++  md.linkify.set({
++    fuzzyLink: true,
++    fuzzyEmail: true,
++    fuzzyIP: false,
++    urlAuth: true,
++    maxLength: 1e9,
++  });
++
++  // markdown-it 15 includes inline code in image alt text; the previous output
++  // dropped it, so filter code spans out of the alt text again.
++  const renderInlineAsText = md.renderer.renderInlineAsText.bind(md.renderer);
++  md.renderer.renderInlineAsText = (tokens, options, env) =>
++    renderInlineAsText(
++      tokens.filter((token) => token.type !== 'code_inline'),
++      options,
++      env
++    );
++
+   const defaultLinkRender =
+     md.renderer.rules.link_open ||
+     ((tokens, index, options, _env, self) => self.renderToken(tokens, index, options));

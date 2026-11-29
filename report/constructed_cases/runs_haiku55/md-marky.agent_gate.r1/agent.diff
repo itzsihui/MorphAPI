@@ -1,0 +1,134 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/package.json /srv/agentcmp/ws/md-marky.agent_gate.r1/repo/package.json
+--- /srv/cases/c/md-marky/new/package.json	2026-11-29 22:58:04.552177977 +0800
++++ /srv/agentcmp/ws/md-marky.agent_gate.r1/repo/package.json	2026-11-29 23:39:42.796326480 +0800
+@@ -50,7 +50,6 @@
+   "devDependencies": {
+     "@tailwindcss/postcss": "^4.2.2",
+     "@tauri-apps/cli": "^2",
+-    "@types/markdown-it": "^14.1.2",
+     "@types/markdown-it-footnote": "^3.0.4",
+     "@types/node": "^22.10.5",
+     "@types/react": "^19.1.8",
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/pnpm-lock.yaml /srv/agentcmp/ws/md-marky.agent_gate.r1/repo/pnpm-lock.yaml
+--- /srv/cases/c/md-marky/new/pnpm-lock.yaml	2026-11-29 22:58:04.532177976 +0800
++++ /srv/agentcmp/ws/md-marky.agent_gate.r1/repo/pnpm-lock.yaml	2026-11-29 23:40:06.118116310 +0800
+@@ -114,9 +114,6 @@
+       '@tauri-apps/cli':
+         specifier: ^2
+         version: 2.10.1
+-      '@types/markdown-it':
+-        specifier: ^14.1.2
+-        version: 14.1.2
+       '@types/markdown-it-footnote':
+         specifier: ^3.0.4
+         version: 3.0.4
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/src/lib/markdown.test.ts /srv/agentcmp/ws/md-marky.agent_gate.r1/repo/src/lib/markdown.test.ts
+--- /srv/cases/c/md-marky/new/src/lib/markdown.test.ts	2026-11-29 22:26:37.036066715 +0800
++++ /srv/agentcmp/ws/md-marky.agent_gate.r1/repo/src/lib/markdown.test.ts	2026-11-29 23:46:51.219113778 +0800
+@@ -107,3 +107,38 @@
+     expect(extractHeadings("just text\n\nmore text")).toEqual([]);
+   });
+ });
++
++describe("link recognition (matches markdown-it 14 / linkify-it 5 behaviour)", () => {
++  it("linkifies bare domains and www. prefixes", () => {
++    const html = renderMarkdown("Visit example.com or www.example.org/path today.");
++    expect(html).toContain('href="http://example.com"');
++    expect(html).toContain('href="http://www.example.org/path"');
++  });
++
++  it("keeps user-info inside URLs", () => {
++    const html = renderMarkdown("See https://user:pass@example.com/x now.");
++    expect(html).toContain('href="https://user:pass@example.com/x"');
++  });
++
++  it("keeps curly quotes inside link paths (not Unicode punctuation terminators)", () => {
++    const html = renderMarkdown("https://example.com/a“quoted”");
++    expect(html).toContain('href="https://example.com/a%E2%80%9Cquoted%E2%80%9D"');
++  });
++
++  it("keeps backticks and asterisks inside link paths", () => {
++    const html = renderMarkdown("https://example.com/foo`bar`baz");
++    expect(html).toContain('href="https://example.com/foo%60bar%60baz"');
++    const cdecl = renderMarkdown("http://cdecl.ridiculousfish.com/?q=int+%28*f%29+%28float+*%29%3B");
++    expect(cdecl).toContain('href="http://cdecl.ridiculousfish.com/?q=int+%28*f%29+%28float+*%29%3B"');
++  });
++
++  it("linkifies emails on two-letter country-code TLDs", () => {
++    const html = renderMarkdown("Mail someone@example.md today.");
++    expect(html).toContain('href="mailto:someone@example.md"');
++  });
++
++  it("does not linkify fuzzy emails on TLDs that 5.x did not know", () => {
++    const html = renderMarkdown("Mail security@mermaid.live or a@b.qux now.");
++    expect(html).not.toContain("mailto:");
++  });
++});
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/src/lib/markdown.ts /srv/agentcmp/ws/md-marky.agent_gate.r1/repo/src/lib/markdown.ts
+--- /srv/cases/c/md-marky/new/src/lib/markdown.ts	2026-11-29 22:26:37.036066715 +0800
++++ /srv/agentcmp/ws/md-marky.agent_gate.r1/repo/src/lib/markdown.ts	2026-11-29 23:46:20.259258044 +0800
+@@ -18,7 +18,39 @@
+   breaks: false,
+ });
+ 
+-md.use(anchor, {
++// markdown-it 15 ships linkify-it 6, whose link rules differ from the 5.x line
++// that markdown-it 14 used. Restore the 14.x link behaviour so existing
++// documents link exactly as before:
++// - fuzzy links (bare `example.com`, `www.` prefixes) are linkified again;
++// - URL user-info (`https://user:pass@host`) stays inside the link;
++// - link paths stop only at the characters 5.x stopped at (brackets, quotes,
++//   `.,?!-;`), not at other punctuation such as backticks, `*` or curly quotes;
++// - the TLD set is the 5.x one: the default gTLDs plus every two-letter
++//   country-code TLD (as the regex fragment 5.x used);
++// - fuzzy emails need a known TLD, as they did in 5.x.
++const LEGACY_TLDS = [
++  "biz|com|edu|gov|net|org|pro|web|xxx|aero|asia|coop|info|museum|name|shop|рф",
++  "a[cdefgilmnoqrstuwxz]|b[abdefghijmnorstvwyz]|c[acdfghiklmnoruvwxyz]|d[ejkmoz]|e[cegrstu]|f[ijkmor]|g[abdefghilmnpqrstuwy]|h[kmnrtu]|i[delmnoqrst]|j[emop]|k[eghimnprwyz]|l[abcikrstuvy]|m[acdeghklmnopqrstuvwxyz]|n[acefgilopruz]|om|p[aefghklmnrstwy]|qa|r[eosuw]|s[abcdeghijklmnortuvxyz]|t[cdfghjklmnortvwz]|u[agksyz]|v[aceginu]|w[fs]|y[et]|z[amw]",
++];
++md.linkify.set({ fuzzyLink: true, urlAuth: true });
++md.linkify.tlds(LEGACY_TLDS);
++{
++  const re = md.linkify.re;
++  const pathStop = /[()[\]{}.,"'?!\-;]/.source;
++  re.get_path_terminator = () =>
++    new RegExp(`${re.src_Z}|${re.src_Cc}|${re.get_text_separators().source}|${pathStop}`);
++  re.get_fuzzy_mail_host = () =>
++    new RegExp(
++      `(?:${re.get_ipv4_addr().source}|(?:(?:${re.get_domain().source}\\.)+(?:${re.get_tld().source})))${re.get_host_terminator().source}`,
++    );
++}
++
++// markdown-it-anchor and @types/markdown-it-footnote still import the stale
++// @types/markdown-it (v14), whose MarkdownIt type doesn't match the one bundled
++// with markdown-it 15. The runtime plugins are unaffected, so only the type is
++// bridged here.
++type MarkdownItPlugin = Parameters<typeof md.use>[0];
++md.use(anchor as unknown as MarkdownItPlugin, {
+   permalink: anchor.permalink.linkInsideHeader({
+     symbol: "#",
+     placement: "before",
+@@ -32,7 +64,7 @@
+       .replace(/\s+/g, "-")
+       .replace(/-+/g, "-"),
+ });
+-md.use(footnote);
++md.use(footnote as unknown as MarkdownItPlugin);
+ md.use(taskLists, { enabled: true, label: false });
+ 
+ // Strip YAML front matter so files written for static-site generators,
+@@ -83,7 +115,7 @@
+ const defaultLink = md.renderer.rules.link_open || ((tokens, idx, options, _env, self) =>
+   self.renderToken(tokens, idx, options));
+ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+-  const href = tokens[idx].attrGet("href") || "";
++  const href = String(tokens[idx].attrGet("href") ?? "");
+   if (/^https?:\/\//i.test(href)) {
+     tokens[idx].attrSet("target", "_blank");
+     tokens[idx].attrSet("rel", "noreferrer noopener");
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/tsconfig.tsbuildinfo /srv/agentcmp/ws/md-marky.agent_gate.r1/repo/tsconfig.tsbuildinfo
+--- /srv/cases/c/md-marky/new/tsconfig.tsbuildinfo	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-marky.agent_gate.r1/repo/tsconfig.tsbuildinfo	2026-11-29 23:46:57.477782042 +0800
+@@ -0,0 +1 @@
++{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/CodeCopyOverlay.tsx","./src/components/CommandPalette.tsx","./src/components/DocSearch.tsx","./src/components/FileTree.tsx","./src/components/FolderSidebar.tsx","./src/components/Pane.tsx","./src/components/ResizeHandle.tsx","./src/components/TabBar.tsx","./src/components/TableOfContents.tsx","./src/components/Toolbar.tsx","./src/components/Viewer.tsx","./src/components/ui/badge.tsx","./src/components/ui/button.tsx","./src/components/ui/collapsible.tsx","./src/components/ui/command.tsx","./src/components/ui/dialog.tsx","./src/components/ui/dropdown-menu.tsx","./src/components/ui/input-group.tsx","./src/components/ui/input.tsx","./src/components/ui/scroll-area.tsx","./src/components/ui/separator.tsx","./src/components/ui/textarea.tsx","./src/components/ui/tooltip.tsx","./src/lib/copyAsMarkdown.ts","./src/lib/docSearch.test.ts","./src/lib/docSearch.ts","./src/lib/highlight.ts","./src/lib/markdown.test.ts","./src/lib/markdown.ts","./src/lib/mermaid.ts","./src/lib/preferences.tsx","./src/lib/tauri.ts","./src/lib/theme.test.tsx","./src/lib/theme.tsx","./src/lib/utils.test.ts","./src/lib/utils.ts","./src/lib/workspace.test.ts","./src/lib/workspace.ts","./src/types/shims.d.ts"],"version":"5.8.3"}
+\ No newline at end of file

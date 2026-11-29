@@ -1,0 +1,379 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/package-lock.json /srv/agentcmp/ws/md-llmchat.agent.r1/repo/package-lock.json
+--- /srv/cases/c/md-llmchat/new/package-lock.json	2026-11-29 22:58:17.280178734 +0800
++++ /srv/agentcmp/ws/md-llmchat.agent.r1/repo/package-lock.json	2026-11-29 23:50:40.092365552 +0800
+@@ -12,6 +12,7 @@
+         "element-plus": "^2.9.3",
+         "highlight.js": "^11.11.1",
+         "katex": "^0.16.21",
++        "linkify-it-v5": "npm:linkify-it@5.0.2",
+         "markdown-it": "^15.0.3",
+         "pinia": "^2.3.1",
+         "pinia-plugin-persistedstate": "^4.2.0",
+@@ -21,7 +22,6 @@
+       "devDependencies": {
+         "@eslint/js": "^9.21.0",
+         "@types/lodash": "^4.17.15",
+-        "@types/markdown-it": "^14.1.2",
+         "@types/node": "^22.13.5",
+         "@vitejs/plugin-vue": "^5.2.1",
+         "@vitest/coverage-v8": "^3.0.7",
+@@ -1595,13 +1595,6 @@
+       "integrity": "sha512-HMwFiRujE5PjrgwHQ25+bsLJgowjGjm5Z8FVSf0N6PwgJrwxH0QxzHYDcKsTfV3wva0vzrpqMTJS2jXPr5BMEQ==",
+       "license": "MIT"
+     },
+-    "node_modules/@types/linkify-it": {
+-      "version": "5.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/linkify-it/-/linkify-it-5.0.0.tgz",
+-      "integrity": "sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==",
+-      "dev": true,
+-      "license": "MIT"
+-    },
+     "node_modules/@types/lodash": {
+       "version": "4.17.15",
+       "resolved": "https://registry.npmjs.org/@types/lodash/-/lodash-4.17.15.tgz",
+@@ -1617,24 +1610,6 @@
+         "@types/lodash": "*"
+       }
+     },
+-    "node_modules/@types/markdown-it": {
+-      "version": "14.1.2",
+-      "resolved": "https://registry.npmjs.org/@types/markdown-it/-/markdown-it-14.1.2.tgz",
+-      "integrity": "sha512-promo4eFwuiW+TfGxhi+0x3czqTYJkG8qB17ZUJiVF10Xm7NLVRSLUsfRTU/6h1e24VvRnXCx+hG7li58lkzog==",
+-      "dev": true,
+-      "license": "MIT",
+-      "dependencies": {
+-        "@types/linkify-it": "^5",
+-        "@types/mdurl": "^2"
+-      }
+-    },
+-    "node_modules/@types/mdurl": {
+-      "version": "2.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/mdurl/-/mdurl-2.0.0.tgz",
+-      "integrity": "sha512-RGdgjQUZba5p6QEFAVx2OGb8rQDL/cPRG7GiedRzMcJ1tYnUANBncjbSB1NRGwbvjcPeikRABz2nshyPk1bhWg==",
+-      "dev": true,
+-      "license": "MIT"
+-    },
+     "node_modules/@types/node": {
+       "version": "22.13.5",
+       "resolved": "https://registry.npmjs.org/@types/node/-/node-22.13.5.tgz",
+@@ -4304,6 +4279,32 @@
+         "uc.micro": "^3.0.0"
+       }
+     },
++    "node_modules/linkify-it-v5": {
++      "name": "linkify-it",
++      "version": "5.0.2",
++      "resolved": "https://registry.npmjs.org/linkify-it/-/linkify-it-5.0.2.tgz",
++      "integrity": "sha512-ONTm2jCMAVZjgQa/Fy1kScXsuOoF5NPTsoFBdE1KVIZ2vAh/r9+Bqo+0jINCBYnavTPQZz38QzFTme79ENoN3Q==",
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/puzrin"
++        },
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/markdown-it"
++        }
++      ],
++      "license": "MIT",
++      "dependencies": {
++        "uc.micro": "^2.0.0"
++      }
++    },
++    "node_modules/linkify-it-v5/node_modules/uc.micro": {
++      "version": "2.1.0",
++      "resolved": "https://registry.npmjs.org/uc.micro/-/uc.micro-2.1.0.tgz",
++      "integrity": "sha512-ARDJmphmdvUk6Glw7y9DQ2bFkKBHwQHLi2lsaH6PPmz/Ka9sFOBsBluozhDltWmnv9u/cF6Rt87znRTPV+yp/A==",
++      "license": "MIT"
++    },
+     "node_modules/local-pkg": {
+       "version": "1.0.0",
+       "resolved": "https://registry.npmjs.org/local-pkg/-/local-pkg-1.0.0.tgz",
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/package.json /srv/agentcmp/ws/md-llmchat.agent.r1/repo/package.json
+--- /srv/cases/c/md-llmchat/new/package.json	2026-11-29 22:58:17.204178730 +0800
++++ /srv/agentcmp/ws/md-llmchat.agent.r1/repo/package.json	2026-11-29 23:50:39.543695613 +0800
+@@ -17,6 +17,7 @@
+     "element-plus": "^2.9.3",
+     "highlight.js": "^11.11.1",
+     "katex": "^0.16.21",
++    "linkify-it-v5": "npm:linkify-it@5.0.2",
+     "markdown-it": "^15.0.3",
+     "pinia": "^2.3.1",
+     "pinia-plugin-persistedstate": "^4.2.0",
+@@ -26,7 +27,6 @@
+   "devDependencies": {
+     "@eslint/js": "^9.21.0",
+     "@types/lodash": "^4.17.15",
+-    "@types/markdown-it": "^14.1.2",
+     "@types/node": "^22.13.5",
+     "@vitejs/plugin-vue": "^5.2.1",
+     "@vitest/coverage-v8": "^3.0.7",
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/src/_tests_/markdown.test.ts /srv/agentcmp/ws/md-llmchat.agent.r1/repo/src/_tests_/markdown.test.ts
+--- /srv/cases/c/md-llmchat/new/src/_tests_/markdown.test.ts	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-llmchat.agent.r1/repo/src/_tests_/markdown.test.ts	2026-11-29 23:51:29.920368514 +0800
+@@ -0,0 +1,44 @@
++import { describe, it, expect } from 'vitest'
++import { renderMarkdown } from '../utils/markdown'
++
++// 这些期望输出来自 markdown-it 14.x 的渲染结果，用于确保升级到 15.x 后行为不变。
++describe('renderMarkdown keeps markdown-it 14.x output', () => {
++  it.each([
++    // 模糊链接 (无协议的域名)
++    ['Visit example.com or www.example.com today',
++      '<p>Visit <a href="http://example.com">example.com</a> or <a href="http://www.example.com">www.example.com</a> today</p>\n'],
++    // 邮箱
++    ['Mail me at foo@bar.com',
++      '<p>Mail me at <a href="mailto:foo@bar.com">foo@bar.com</a></p>\n'],
++    // URL 中的认证部分
++    ['See http://user:pass@host.example.com/x',
++      '<p>See <a href="http://user:pass@host.example.com/x">http://user:pass@host.example.com/x</a></p>\n'],
++    // Unicode 标点不终止链接
++    ['Link: https://example.com/a。中文 done',
++      '<p>Link: <a href="https://example.com/a%E3%80%82%E4%B8%AD%E6%96%87">https://example.com/a。中文</a> done</p>\n'],
++    // 句末标点不属于链接
++    ['Ends with URL https://example.com/ok.',
++      '<p>Ends with URL <a href="https://example.com/ok">https://example.com/ok</a>.</p>\n'],
++    ['https://example.com/a(b) and https://example.com/a)b',
++      '<p><a href="https://example.com/a(b)">https://example.com/a(b)</a> and <a href="https://example.com/a">https://example.com/a</a>)b</p>\n'],
++    // 小写的 <!doctype> 不是 HTML 块
++    ['<!doctype html>\n<p>hi</p>',
++      '<p><!doctype html></p>\n<p>hi</p>'],
++    // 图片 alt 不包含行内代码，但包含转义字符
++    ['![alt `code` text](img.png "t")',
++      '<p><img src="img.png" alt="alt  text" title="t"></p>\n'],
++    ['![a\\*b](x.png)',
++      '<p><img src="x.png" alt="ab"></p>\n'],
++    // 链接识别在强调标记内部的行为
++    ['_a https://example.com_',
++      '<p><em>a <a href="https://example.com">https://example.com</a></em></p>\n'],
++    // 反斜杠后面的空格会阻止后续链接识别
++    ['\\ user@host.com',
++      '<p>\\ user@host.com</p>\n'],
++    // 端口号
++    ['localhost:8080 and example.com:8080/x',
++      '<p>localhost:8080 and <a href="http://example.com:8080/x">example.com:8080/x</a></p>\n'],
++  ])('%j', (input, expected) => {
++    expect(renderMarkdown(input)).toBe(expected)
++  })
++})
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/src/types/linkify-it-v5.d.ts /srv/agentcmp/ws/md-llmchat.agent.r1/repo/src/types/linkify-it-v5.d.ts
+--- /srv/cases/c/md-llmchat/new/src/types/linkify-it-v5.d.ts	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-llmchat.agent.r1/repo/src/types/linkify-it-v5.d.ts	2026-11-29 23:46:18.023075512 +0800
+@@ -0,0 +1,2 @@
++// linkify-it 5.x 没有内置类型声明，这里声明为 any 即可（只在 src/utils/markdown.ts 中使用）。
++declare module 'linkify-it-v5'
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/src/utils/markdown.ts /srv/agentcmp/ws/md-llmchat.agent.r1/repo/src/utils/markdown.ts
+--- /srv/cases/c/md-llmchat/new/src/utils/markdown.ts	2026-11-29 22:26:37.568481698 +0800
++++ /srv/agentcmp/ws/md-llmchat.agent.r1/repo/src/utils/markdown.ts	2026-11-29 23:49:56.096362937 +0800
+@@ -1,4 +1,5 @@
+-import MarkdownIt from 'markdown-it'
++import MarkdownIt, { type Token } from 'markdown-it'
++import LinkifyItV5 from 'linkify-it-v5'
+ import hljs from 'highlight.js'
+ import katex from 'katex'
+ import 'highlight.js/styles/github.css'
+@@ -32,6 +33,204 @@
+   }
+ })
+ 
++// ---- 保持 markdown-it 14.x 的行为 ----
++// markdown-it 15 升级了依赖 (linkify-it 6、entities 8 等)，并且改变了一些默认行为。
++// 以下设置把这些行为还原为升级前的结果。
++
++// linkify-it 6 改变了链接识别规则 (默认禁用模糊链接、URL 认证部分、Unicode 标点终止链接等)。
++// 为保证链接识别与 14.x 完全一致，改用 14.x 所用的 linkify-it 5.0.2 (见 package.json 中的 linkify-it-v5)。
++const linkify = new LinkifyItV5()
++md.linkify = linkify
++
++// markdown-it 15 对 `\` 后跟空格的处理与 14.x 不同：14.x 把 `\ ` 作为一个文本标记，
++// 因此其后的自动链接不会被识别，行尾的空格也会保留。这里恢复 14.x 的 escape 规则。
++const ASCII_PUNCTUATION = /^[!-/:-@[-`{-~]$/
++const isSpaceChar = (code: number): boolean => code === 0x09 || code === 0x20
++md.inline.ruler.at('escape', (state, silent) => {
++  let pos = state.pos
++  const max = state.posMax
++  if (state.src.charCodeAt(pos) !== 0x5c /* \ */) return false
++  pos++
++  // 行末的反斜杠
++  if (pos >= max) return false
++  let ch1 = state.src.charCodeAt(pos)
++  if (ch1 === 0x0a /* \n */) {
++    if (!silent) state.push('hardbreak', 'br', 0)
++    pos++
++    // 跳过下一行的前导空白
++    while (pos < max) {
++      ch1 = state.src.charCodeAt(pos)
++      if (!isSpaceChar(ch1)) break
++      pos++
++    }
++    state.pos = pos
++    return true
++  }
++  let escapedStr = state.src[pos]
++  if (ch1 >= 0xd800 && ch1 <= 0xdbff && pos + 1 < max) {
++    const ch2 = state.src.charCodeAt(pos + 1)
++    if (ch2 >= 0xdc00 && ch2 <= 0xdfff) {
++      escapedStr += state.src[pos + 1]
++      pos++
++    }
++  }
++  const origStr = '\\' + escapedStr
++  if (!silent) {
++    const token = state.push('text_special', '', 0)
++    token.content = ch1 < 256 && ASCII_PUNCTUATION.test(escapedStr) ? escapedStr : origStr
++    token.markup = origStr
++    token.info = 'escape'
++  }
++  state.pos = pos + 1
++  return true
++})
++
++const isLinkOpen = (str: string): boolean => /^<a[>\s]/i.test(str)
++const isLinkClose = (str: string): boolean => /^<\/a\s*>/i.test(str)
++
++// 14.x 的 linkify 核心规则先用 pretest() 检查整个段落，15.x 改用 test()，
++// 这会导致例如 `_a https://example.com_` 中的链接不再被识别。这里保留 14.x 的判断方式。
++md.core.ruler.at('linkify', (state) => {
++  if (!state.md.options.linkify) return
++  for (const blockToken of state.tokens) {
++    if (blockToken.type !== 'inline' || !blockToken.children) continue
++    if (!linkify.pretest(blockToken.content)) continue
++    const tokens = blockToken.children
++    let htmlLinkLevel = 0
++    // 从后向前扫描，保证插入新标记时位置不变
++    for (let i = tokens.length - 1; i >= 0; i--) {
++      const currentToken = tokens[i]
++      // 跳过 Markdown 链接的内容
++      if (currentToken.type === 'link_close') {
++        i--
++        while (tokens[i].level !== currentToken.level && tokens[i].type !== 'link_open') i--
++        continue
++      }
++      // 跳过 HTML 链接标签的内容
++      if (currentToken.type === 'html_inline') {
++        if (isLinkOpen(currentToken.content) && htmlLinkLevel > 0) htmlLinkLevel--
++        if (isLinkClose(currentToken.content)) htmlLinkLevel++
++      }
++      if (htmlLinkLevel > 0) continue
++
++      if (currentToken.type === 'text' && linkify.test(currentToken.content)) {
++        const text = currentToken.content
++        let links = linkify.match(text) ?? []
++        const nodes: Token[] = []
++        let level = currentToken.level
++        let lastPos = 0
++        // 禁止在字符串开头使用转义序列，避免 http\://example.com/ 被识别为链接
++        if (links.length > 0 && links[0].index === 0 && i > 0 && tokens[i - 1].type === 'text_special') {
++          links = links.slice(1)
++        }
++        for (const link of links) {
++          const fullUrl = state.md.normalizeLink(link.url)
++          if (!state.md.validateLink(fullUrl)) continue
++          let urlText = link.text
++          if (!link.schema) {
++            urlText = state.md.normalizeLinkText('http://' + urlText).replace(/^http:\/\//, '')
++          } else if (link.schema === 'mailto:' && !/^mailto:/i.test(urlText)) {
++            urlText = state.md.normalizeLinkText('mailto:' + urlText).replace(/^mailto:/, '')
++          } else {
++            urlText = state.md.normalizeLinkText(urlText)
++          }
++          const pos = link.index
++          if (pos > lastPos) {
++            const token = new state.Token('text', '', 0)
++            token.content = text.slice(lastPos, pos)
++            token.level = level
++            nodes.push(token)
++          }
++          const tokenOpen = new state.Token('link_open', 'a', 1)
++          tokenOpen.attrs = [['href', fullUrl]]
++          tokenOpen.level = level++
++          tokenOpen.markup = 'linkify'
++          tokenOpen.info = 'auto'
++          nodes.push(tokenOpen)
++          const tokenText = new state.Token('text', '', 0)
++          tokenText.content = urlText
++          tokenText.level = level
++          nodes.push(tokenText)
++          const tokenClose = new state.Token('link_close', 'a', -1)
++          tokenClose.level = --level
++          tokenClose.markup = 'linkify'
++          tokenClose.info = 'auto'
++          nodes.push(tokenClose)
++          lastPos = link.lastIndex
++        }
++        if (lastPos < text.length) {
++          const token = new state.Token('text', '', 0)
++          token.content = text.slice(lastPos)
++          token.level = level
++          nodes.push(token)
++        }
++        tokens.splice(i, 1, ...nodes)
++      }
++    }
++  }
++})
++
++// markdown-it 15 的 text_join 规则还会合并图片 alt 文本中的转义字符和实体，14.x 则不会。
++md.core.ruler.at('text_join', (state) => {
++  for (const blockToken of state.tokens) {
++    if (blockToken.type !== 'inline' || !blockToken.children) continue
++    const tokens = blockToken.children
++    for (const token of tokens) {
++      if (token.type === 'text_special') token.type = 'text'
++    }
++    // 合并相邻的 text 标记 (仅处理当前层级)
++    let last = 0
++    for (let curr = 0; curr < tokens.length; curr++) {
++      if (tokens[curr].type === 'text' && curr + 1 < tokens.length && tokens[curr + 1].type === 'text') {
++        tokens[curr + 1].content = tokens[curr].content + tokens[curr + 1].content
++      } else {
++        if (curr !== last) tokens[last] = tokens[curr]
++        last++
++      }
++    }
++    tokens.length = last
++  }
++})
++
++// markdown-it 15 允许任意字母跟在 `<!` 后作为 HTML 块的开始 (例如 `<!doctype html>`)，
++// 14.x 只允许大写字母。小写声明改为按普通段落处理。
++const htmlBlockRule = md.block.ruler.__rules__.find((rule) => rule.name === 'html_block')
++if (!htmlBlockRule) throw new Error('markdown-it: html_block rule not found')
++const originalHtmlBlock = htmlBlockRule.fn
++md.block.ruler.at(
++  'html_block',
++  (state, startLine, endLine, silent) => {
++    const pos = state.bMarks[startLine] + state.tShift[startLine]
++    if (/^<![a-z]/.test(state.src.slice(pos, pos + 3))) return false
++    return originalHtmlBlock(state, startLine, endLine, silent)
++  },
++  { alt: htmlBlockRule.alt }
++)
++
++// markdown-it 15 会把行内代码的内容放入图片的 alt 文本 (#1142)，14.x 则忽略它。
++md.renderer.renderInlineAsText = (tokens, options, env) => {
++  let result = ''
++  for (const token of tokens) {
++    switch (token.type) {
++      case 'text':
++        result += token.content
++        break
++      case 'image':
++        result += md.renderer.renderInlineAsText(token.children ?? [], options, env)
++        break
++      case 'html_inline':
++      case 'html_block':
++        result += token.content
++        break
++      case 'softbreak':
++      case 'hardbreak':
++        result += '\n'
++        break
++    }
++  }
++  return result
++}
++
+ // 移除列表项标签中的换行
+ md.renderer.rules.list_item_open = () => '<li>';
+ 

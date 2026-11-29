@@ -1,0 +1,26 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-gisto/new/src/lib/markdown.ts /srv/agentcmp/ws/md-gisto.agent_gate.r2/repo/src/lib/markdown.ts
+--- /srv/cases/c/md-gisto/new/src/lib/markdown.ts	2026-11-29 22:26:38.821311411 +0800
++++ /srv/agentcmp/ws/md-gisto.agent_gate.r2/repo/src/lib/markdown.ts	2026-11-30 00:23:29.276482606 +0800
+@@ -1,5 +1,5 @@
+ import hljs from 'highlight.js';
+-import markdownIt from 'markdown-it';
++import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
+ 
+ import { upperCaseFirst } from '@/utils';
+ 
+@@ -28,8 +28,13 @@
+  * markdown (snippet preview, kind views) builds on this configuration so link
+  * and code output stays identical.
+  */
+-export const createMarkdown = (): markdownIt => {
+-  const md = markdownIt({ html: true, linkify: true, typographer: true, highlight });
++export const createMarkdown = (): MarkdownItInstance => {
++  const md = MarkdownIt({ html: true, linkify: true, typographer: true, highlight });
++
++  // markdown-it 15 (linkify-it 6) disables these by default. Re-enable them so
++  // schemaless links (www.example.com, example.com) and user:pass@ URLs still
++  // become links as they did on markdown-it 14.
++  md.linkify.set({ fuzzyLink: true, urlAuth: true });
+ 
+   const defaultLinkRender =
+     md.renderer.rules.link_open ||

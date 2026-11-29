@@ -1,0 +1,55 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-beads/new/app/utils/markdown.ts /srv/agentcmp/ws/md-beads.agent_gate.r3/repo/app/utils/markdown.ts
+--- /srv/cases/c/md-beads/new/app/utils/markdown.ts	2026-11-29 22:27:35.897608529 +0800
++++ /srv/agentcmp/ws/md-beads.agent_gate.r3/repo/app/utils/markdown.ts	2026-11-30 01:58:50.033466098 +0800
+@@ -12,6 +12,15 @@
+   linkify: true, // Auto-convert URLs to links
+ })
+ 
++// markdown-it 15 ships linkify-it 6, whose defaults differ from 5.x:
++// fuzzy links (www.example.com, example.com) are off, URL auth is no longer
++// scanned, and links are capped at 10000 chars. Restore the 14.x behaviour.
++md.linkify.set({
++  fuzzyLink: true,
++  urlAuth: true,
++  maxLength: 1_000_000,
++})
++
+ // Configure links to open in new tab with security attributes
+ const defaultRender =
+   md.renderer.rules.link_open ||
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-beads/new/tests/utils/markdown.test.ts /srv/agentcmp/ws/md-beads.agent_gate.r3/repo/tests/utils/markdown.test.ts
+--- /srv/cases/c/md-beads/new/tests/utils/markdown.test.ts	2026-11-29 22:27:35.913121052 +0800
++++ /srv/agentcmp/ws/md-beads.agent_gate.r3/repo/tests/utils/markdown.test.ts	2026-11-30 01:59:50.677469703 +0800
+@@ -210,4 +210,32 @@
+     expect(html).toContain('<ul>')
+     expect(html).toContain('<li>')
+   })
++
++  // Regression tests for linkify-it 6 defaults (markdown-it 15): fuzzy links,
++  // URL auth scanning and link length must behave as they did with 14.x.
++  describe('linkify behaviour (markdown-it 15 compatibility)', () => {
++    it('auto-links schemaless domains (fuzzy links)', () => {
++      expect(renderMarkdown('see www.example.com/path')).toContain('href="http://www.example.com/path"')
++      expect(renderMarkdown('example.com and more')).toContain('href="http://example.com"')
++    })
++
++    it('auto-links list items with schemaless domains', () => {
++      const html = renderMarkdown('* item https://example.com\n* www.test.org')
++      expect(html).toContain('href="http://www.test.org"')
++    })
++
++    it('keeps user:pass@ URL auth in auto-linked URLs', () => {
++      const html = renderMarkdown('https://user:secret@example.com/a')
++      expect(html).toContain('href="https://user:secret@example.com/a"')
++    })
++
++    it('links long URLs beyond 10000 chars', () => {
++      const url = 'https://example.com/' + 'p'.repeat(10500)
++      expect(renderMarkdown(url)).toContain(`href="${url}"`)
++    })
++
++    it('still links emails without mailto prefix', () => {
++      expect(renderMarkdown('mail foo@bar.com')).toContain('href="mailto:foo@bar.com"')
++    })
++  })
+ })

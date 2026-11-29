@@ -1,0 +1,45 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/i18-sora/new/src/components/admin/CollectionSources.tsx /srv/agentcmp/ws/i18-sora.agent.r1/repo/src/components/admin/CollectionSources.tsx
+--- /srv/cases/c/i18-sora/new/src/components/admin/CollectionSources.tsx	2026-11-29 22:26:34.859099908 +0800
++++ /srv/agentcmp/ws/i18-sora.agent.r1/repo/src/components/admin/CollectionSources.tsx	2026-11-29 23:58:17.796392759 +0800
+@@ -1,6 +1,7 @@
+ import { useState } from 'react';
+ import { useQuery, useQueryClient } from '@tanstack/react-query';
+ import { toast } from 'sonner';
++import type { TFunction } from 'i18next';
+ import type { SourceInfo, SourcesResponse, SourceUpdate } from '@koimsurai/api-types';
+ 
+ import { Switch } from '@/components/ui/switch';
+@@ -65,7 +66,7 @@
+ }
+ 
+ /** 狀態記號與右邊那行字 */
+-function describe(s: SourceInfo, t: (k: string, o?: Record<string, unknown>) => string): [State, string] {
++function describe(s: SourceInfo, t: TFunction<'admin'>): [State, string] {
+   if (!s.configured) return ['off', t('collection.sources.status.off')];
+   if (s.sync === false) return ['off', t('collection.sources.status.syncOff')];
+   const optionalOnly = s.fields.length > 0 && s.fields.every((f) => f.optional) && s.fields.every((f) => !f.from);
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/i18-sora/new/src/components/admin/ExcerptLinksEditor.tsx /srv/agentcmp/ws/i18-sora.agent.r1/repo/src/components/admin/ExcerptLinksEditor.tsx
+--- /srv/cases/c/i18-sora/new/src/components/admin/ExcerptLinksEditor.tsx	2026-11-29 22:26:34.859099908 +0800
++++ /srv/agentcmp/ws/i18-sora.agent.r1/repo/src/components/admin/ExcerptLinksEditor.tsx	2026-11-29 23:58:18.304392790 +0800
+@@ -117,7 +117,7 @@
+       if (!sel || sel.isCollapsed || !box.contains(sel.anchorNode) || !box.contains(sel.focusNode)) return;
+       const text = sel.toString().trim();
+       const why = checkSelection(excerpt, links, text);
+-      setProblem(why && t(`editor.links.problem.${why.key}`, why.params));
++      setProblem(why && t(`editor.links.problem.${why.key}`, why.params ?? {}));
+       setPicked(why ? null : text);
+     };
+     box.addEventListener('mouseup', take);
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/i18-sora/new/src/i18n/start-i18n.ts /srv/agentcmp/ws/i18-sora.agent.r1/repo/src/i18n/start-i18n.ts
+--- /srv/cases/c/i18-sora/new/src/i18n/start-i18n.ts	2026-11-29 22:26:34.868799881 +0800
++++ /srv/agentcmp/ws/i18-sora.agent.r1/repo/src/i18n/start-i18n.ts	2026-11-29 23:56:48.676387462 +0800
+@@ -160,6 +160,9 @@
+     fallbackLng: defaultLocale(),
+     supportedLngs: [...SUPPORTED_LOCALES],
+     defaultNS: 'common',
++    // v27 預設把空字串當缺字（退回預設語系）。en 的 thinking.label 刻意是 ""、畫面上就不顯示，
++    // 不開這個會退成繁中的字，所以保留 v26 的行為。
++    returnEmptyString: true,
+     interpolation: { escapeValue: false }, // React 自己防 XSS
+   });
+   return instance;

@@ -1,0 +1,68 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-gisto/new/src/components/markdown.tsx /srv/agentcmp/ws/md-gisto.agent.r1/repo/src/components/markdown.tsx
+--- /srv/cases/c/md-gisto/new/src/components/markdown.tsx	2026-11-29 22:26:38.818851910 +0800
++++ /srv/agentcmp/ws/md-gisto.agent.r1/repo/src/components/markdown.tsx	2026-11-29 23:49:55.336362892 +0800
+@@ -4,6 +4,8 @@
+ import { useEffect, useRef } from 'react';
+ import { createRoot } from 'react-dom/client';
+ 
++import type { RendererRule } from 'markdown-it';
++
+ import { CopyToClipboardButton } from '@/components/copy-to-clipboard-button.tsx';
+ import { useTheme } from '@/components/theme/theme-provider.tsx';
+ import { createMarkdown } from '@/lib/markdown.ts';
+@@ -17,7 +19,7 @@
+ md.use(markdownItMermaid);
+ 
+ let codeBlockCounter = 0;
+-const defaultFenceRender =
++const defaultFenceRender: RendererRule =
+   md.renderer.rules.fence ||
+   function (tokens, idx, options, _env, self) {
+     return self.renderToken(tokens, idx, options);
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-gisto/new/src/lib/markdown.ts /srv/agentcmp/ws/md-gisto.agent.r1/repo/src/lib/markdown.ts
+--- /srv/cases/c/md-gisto/new/src/lib/markdown.ts	2026-11-29 22:26:38.821311411 +0800
++++ /srv/agentcmp/ws/md-gisto.agent.r1/repo/src/lib/markdown.ts	2026-11-29 23:49:34.268361639 +0800
+@@ -1,5 +1,5 @@
+ import hljs from 'highlight.js';
+-import markdownIt from 'markdown-it';
++import markdownIt, { type MarkdownIt } from 'markdown-it';
+ 
+ import { upperCaseFirst } from '@/utils';
+ 
+@@ -24,13 +24,35 @@
+ };
+ 
+ /**
++ * markdown-it 15 ships linkify-it 6, which changed the link detection defaults
++ * (no fuzzy links, no URL auth, Unicode punctuation ends links, IPv6 hosts are
++ * linkified). Restore the 14.x link behaviour so rendered output is unchanged.
++ */
++const restoreLegacyLinkify = (md: MarkdownIt): void => {
++  const { re } = md.linkify;
++
++  // Path terminators: linkify-it 5 used the ASCII-style delimiter set plus
++  // whitespace/control characters, not every Unicode punctuation character.
++  re.get_path_terminator = () =>
++    new RegExp(`${re.src_ZCc}|${re.get_text_separators().source}|[()[\\]{}.,"'?!\\-;]`);
++
++  // IPv6 URL hosts were not linkified before 15.
++  re.get_ipv6_url_host = () => new RegExp('(?!)');
++
++  // Options are applied last: set() also clears the regexp cache.
++  md.linkify.set({ fuzzyLink: true, urlAuth: true });
++};
++
++/**
+  * Single source of truth for markdown rendering. Every surface that renders
+  * markdown (snippet preview, kind views) builds on this configuration so link
+  * and code output stays identical.
+  */
+-export const createMarkdown = (): markdownIt => {
++export const createMarkdown = (): MarkdownIt => {
+   const md = markdownIt({ html: true, linkify: true, typographer: true, highlight });
+ 
++  restoreLegacyLinkify(md);
++
+   const defaultLinkRender =
+     md.renderer.rules.link_open ||
+     ((tokens, index, options, _env, self) => self.renderToken(tokens, index, options));

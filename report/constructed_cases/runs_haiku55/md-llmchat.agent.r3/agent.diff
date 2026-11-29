@@ -1,0 +1,75 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/src/utils/markdown.test.ts /srv/agentcmp/ws/md-llmchat.agent.r3/repo/src/utils/markdown.test.ts
+--- /srv/cases/c/md-llmchat/new/src/utils/markdown.test.ts	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-llmchat.agent.r3/repo/src/utils/markdown.test.ts	2026-11-30 00:35:58.832527162 +0800
+@@ -0,0 +1,19 @@
++import { describe, expect, it } from 'vitest'
++import { renderMarkdown } from './markdown'
++
++describe('renderMarkdown (markdown-it 15 compatibility)', () => {
++  it('auto-links bare www. and domain names', () => {
++    expect(renderMarkdown('see www.example.com')).toContain('<a href="http://www.example.com">')
++    expect(renderMarkdown('visit example.com')).toContain('<a href="http://example.com">')
++  })
++
++  it('keeps user:password@ URLs as links', () => {
++    expect(renderMarkdown('http://user:pass@host.com/x')).toContain(
++      '<a href="http://user:pass@host.com/x">',
++    )
++  })
++
++  it('renders image alt text as plain text without inline code', () => {
++    expect(renderMarkdown('![alt with `code` text](a.png)')).toContain('alt="alt with  text"')
++  })
++})
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/src/utils/markdown.ts /srv/agentcmp/ws/md-llmchat.agent.r3/repo/src/utils/markdown.ts
+--- /srv/cases/c/md-llmchat/new/src/utils/markdown.ts	2026-11-29 22:26:37.568481698 +0800
++++ /srv/agentcmp/ws/md-llmchat.agent.r3/repo/src/utils/markdown.ts	2026-11-30 00:35:29.652525428 +0800
+@@ -1,4 +1,4 @@
+-import MarkdownIt from 'markdown-it'
++import MarkdownIt, { type Token } from 'markdown-it'
+ import hljs from 'highlight.js'
+ import katex from 'katex'
+ import 'highlight.js/styles/github.css'
+@@ -32,6 +32,42 @@
+   }
+ })
+ 
++// linkify-it 6 disables these by default; re-enable them to keep the
++// link detection behaviour of markdown-it 14 (bare www./domain links, auth URLs)
++md.linkify.set({ fuzzyLink: true, urlAuth: true })
++
++// markdown-it 15 puts inline code into image alt text; keep the 14.x output,
++// which only keeps plain text (and inline html / line breaks) in alt
++const renderAltText = (tokens: Token[]): string => {
++  let result = ''
++  for (const token of tokens) {
++    switch (token.type) {
++      case 'text':
++      case 'html_inline':
++      case 'html_block':
++        result += token.content
++        break
++      case 'image':
++        result += renderAltText(token.children ?? [])
++        break
++      case 'softbreak':
++      case 'hardbreak':
++        result += '\n'
++        break
++    }
++  }
++  return result
++}
++
++md.renderer.rules.image = (tokens, idx, options, _env, self) => {
++  const token = tokens[idx]
++  const alt = token.attrIndex('alt')
++  if (token.attrs && alt >= 0) {
++    token.attrs[alt][1] = renderAltText(token.children ?? [])
++  }
++  return self.renderToken(tokens, idx, options)
++}
++
+ // 移除列表项标签中的换行
+ md.renderer.rules.list_item_open = () => '<li>';
+ 

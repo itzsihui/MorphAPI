@@ -1,0 +1,183 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/package-lock.json /srv/agentcmp/ws/md-llmchat.agent.r2/repo/package-lock.json
+--- /srv/cases/c/md-llmchat/new/package-lock.json	2026-11-29 22:58:17.280178734 +0800
++++ /srv/agentcmp/ws/md-llmchat.agent.r2/repo/package-lock.json	2026-11-30 00:16:00.916455954 +0800
+@@ -12,6 +12,7 @@
+         "element-plus": "^2.9.3",
+         "highlight.js": "^11.11.1",
+         "katex": "^0.16.21",
++        "linkify-it-legacy": "npm:linkify-it@5.0.2",
+         "markdown-it": "^15.0.3",
+         "pinia": "^2.3.1",
+         "pinia-plugin-persistedstate": "^4.2.0",
+@@ -4304,6 +4305,32 @@
+         "uc.micro": "^3.0.0"
+       }
+     },
++    "node_modules/linkify-it-legacy": {
++      "name": "linkify-it",
++      "version": "5.0.2",
++      "resolved": "https://registry.npmjs.org/linkify-it/-/linkify-it-5.0.2.tgz",
++      "integrity": "sha512-ONTm2jCMAVZjgQa/Fy1kScXsuOoF5NPTsoFBdE1KVIZ2vAh/r9+Bqo+0jINCBYnavTPQZz38QzFTme79ENoN3Q==",
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/puzrin"
++        },
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/markdown-it"
++        }
++      ],
++      "license": "MIT",
++      "dependencies": {
++        "uc.micro": "^2.0.0"
++      }
++    },
++    "node_modules/linkify-it-legacy/node_modules/uc.micro": {
++      "version": "2.1.0",
++      "resolved": "https://registry.npmjs.org/uc.micro/-/uc.micro-2.1.0.tgz",
++      "integrity": "sha512-ARDJmphmdvUk6Glw7y9DQ2bFkKBHwQHLi2lsaH6PPmz/Ka9sFOBsBluozhDltWmnv9u/cF6Rt87znRTPV+yp/A==",
++      "license": "MIT"
++    },
+     "node_modules/local-pkg": {
+       "version": "1.0.0",
+       "resolved": "https://registry.npmjs.org/local-pkg/-/local-pkg-1.0.0.tgz",
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/package.json /srv/agentcmp/ws/md-llmchat.agent.r2/repo/package.json
+--- /srv/cases/c/md-llmchat/new/package.json	2026-11-29 22:58:17.204178730 +0800
++++ /srv/agentcmp/ws/md-llmchat.agent.r2/repo/package.json	2026-11-30 00:16:00.704455942 +0800
+@@ -17,6 +17,7 @@
+     "element-plus": "^2.9.3",
+     "highlight.js": "^11.11.1",
+     "katex": "^0.16.21",
++    "linkify-it-legacy": "npm:linkify-it@5.0.2",
+     "markdown-it": "^15.0.3",
+     "pinia": "^2.3.1",
+     "pinia-plugin-persistedstate": "^4.2.0",
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/src/linkify-it-legacy.d.ts /srv/agentcmp/ws/md-llmchat.agent.r2/repo/src/linkify-it-legacy.d.ts
+--- /srv/cases/c/md-llmchat/new/src/linkify-it-legacy.d.ts	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-llmchat.agent.r2/repo/src/linkify-it-legacy.d.ts	2026-11-30 00:17:43.850030367 +0800
+@@ -0,0 +1,12 @@
++// Types for the `linkify-it-legacy` alias (linkify-it 5.x, no bundled types).
++// Only the surface used here: `test`, `pretest`, `match`, `matchAtStart`, `set`.
++declare module 'linkify-it-legacy' {
++  export default class LinkifyItLegacy {
++    constructor(options?: Record<string, unknown>)
++    test(text: string): boolean
++    pretest(text: string): boolean
++    match(text: string): Array<{ index: number; lastIndex: number; raw: string; text: string; url: string; schema: string }> | null
++    matchAtStart(text: string, pos?: number): { index: number; lastIndex: number; raw: string; text: string; url: string; schema: string } | null
++    set(options: Record<string, unknown>): this
++  }
++}
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/src/utils/markdown.test.ts /srv/agentcmp/ws/md-llmchat.agent.r2/repo/src/utils/markdown.test.ts
+--- /srv/cases/c/md-llmchat/new/src/utils/markdown.test.ts	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-llmchat.agent.r2/repo/src/utils/markdown.test.ts	2026-11-30 00:20:30.216471962 +0800
+@@ -0,0 +1,37 @@
++import { describe, expect, it } from 'vitest'
++import { renderMarkdown } from './markdown'
++
++// Outputs match markdown-it 14, which the app used before the 15.x upgrade.
++describe('renderMarkdown (markdown-it 15 compatibility)', () => {
++  it('links bare domains (fuzzy links)', () => {
++    expect(renderMarkdown('visit example.com today')).toBe(
++      '<p>visit <a href="http://example.com">example.com</a> today</p>\n'
++    )
++  })
++
++  it('keeps user:pass@ in URLs inside the link', () => {
++    expect(renderMarkdown('http://user:pass@example.com/x')).toBe(
++      '<p><a href="http://user:pass@example.com/x">http://user:pass@example.com/x</a></p>\n'
++    )
++  })
++
++  it('does not treat CJK punctuation as part of the link path', () => {
++    expect(renderMarkdown('访问https://example.com/页面。')).toBe(
++      '<p>访问<a href="https://example.com/%E9%A1%B5%E9%9D%A2%E3%80%82">https://example.com/页面。</a></p>\n'
++    )
++  })
++
++  it('takes image alt text from text only, without inline code', () => {
++    expect(renderMarkdown('![a `code` b](x.png)')).toBe('<p><img src="x.png" alt="a  b"></p>\n')
++  })
++
++  it('drops entity text from image alt text', () => {
++    expect(renderMarkdown('![a&amp;b](x)')).toBe('<p><img src="x" alt="ab"></p>\n')
++  })
++
++  it('linkifies a list of bare domains', () => {
++    expect(renderMarkdown('Use foo.com, bar.org and baz.net.')).toBe(
++      '<p>Use <a href="http://foo.com">foo.com</a>, <a href="http://bar.org">bar.org</a> and <a href="http://baz.net">baz.net</a>.</p>\n'
++    )
++  })
++})
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/src/utils/markdown.ts /srv/agentcmp/ws/md-llmchat.agent.r2/repo/src/utils/markdown.ts
+--- /srv/cases/c/md-llmchat/new/src/utils/markdown.ts	2026-11-29 22:26:37.568481698 +0800
++++ /srv/agentcmp/ws/md-llmchat.agent.r2/repo/src/utils/markdown.ts	2026-11-30 00:19:41.749750436 +0800
+@@ -1,4 +1,5 @@
+-import MarkdownIt from 'markdown-it'
++import MarkdownIt, { type Token } from 'markdown-it'
++import LinkifyItLegacy from 'linkify-it-legacy'
+ import hljs from 'highlight.js'
+ import katex from 'katex'
+ import 'highlight.js/styles/github.css'
+@@ -32,6 +33,60 @@
+   }
+ })
+ 
++// markdown-it 15 ships linkify-it 6, whose defaults changed (no fuzzy links,
++// no URL auth parts, punctuation ends links, ...). Keep the linkify-it 5
++// instance that markdown-it 14 used so links are recognised exactly as before.
++class LinkifyCompat extends LinkifyItLegacy {
++  // markdown-it 14 gated the linkify core rule on pretest() for the whole
++  // inline block and on test() for each text token. markdown-it 15 uses
++  // test() for both, which rejects e.g. "[x]a@b.com". So test() is the loose
++  // check, and match() only returns links that pass the strict check.
++  test(text: string): boolean {
++    return this.pretest(text)
++  }
++
++  match(text: string) {
++    return super.test(text) ? (super.match(text) ?? []) : []
++  }
++}
++md.linkify = new LinkifyCompat() as unknown as typeof md.linkify
++
++// markdown-it 14 built image `alt` from text, html and line breaks only (no
++// inline code, no escape/entity text). markdown-it 15 changed that, so compute
++// alt the 14 way before text_join rewrites the children, and render it as-is.
++const altText = (tokens: Token[]): string => {
++  let result = ''
++  for (const token of tokens) {
++    switch (token.type) {
++      case 'text':
++        result += token.content
++        break
++      case 'image':
++        result += altText(token.children ?? [])
++        break
++      case 'html_inline':
++      case 'html_block':
++        result += token.content
++        break
++      case 'softbreak':
++      case 'hardbreak':
++        result += '\n'
++        break
++    }
++  }
++  return result
++}
++
++md.core.ruler.before('text_join', 'legacy_image_alt', (state) => {
++  for (const block of state.tokens) {
++    if (block.type !== 'inline' || !block.children) continue
++    for (const token of block.children) {
++      if (token.type === 'image') token.attrSet('alt', altText(token.children ?? []))
++    }
++  }
++})
++md.renderer.rules.image = (tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options)
++
+ // 移除列表项标签中的换行
+ md.renderer.rules.list_item_open = () => '<li>';
+ 

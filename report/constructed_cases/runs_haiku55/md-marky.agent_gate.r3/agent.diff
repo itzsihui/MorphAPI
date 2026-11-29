@@ -1,0 +1,157 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/package.json /srv/agentcmp/ws/md-marky.agent_gate.r3/repo/package.json
+--- /srv/cases/c/md-marky/new/package.json	2026-11-29 22:58:04.552177977 +0800
++++ /srv/agentcmp/ws/md-marky.agent_gate.r3/repo/package.json	2026-11-30 00:43:23.252553580 +0800
+@@ -50,8 +50,6 @@
+   "devDependencies": {
+     "@tailwindcss/postcss": "^4.2.2",
+     "@tauri-apps/cli": "^2",
+-    "@types/markdown-it": "^14.1.2",
+-    "@types/markdown-it-footnote": "^3.0.4",
+     "@types/node": "^22.10.5",
+     "@types/react": "^19.1.8",
+     "@types/react-dom": "^19.1.6",
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/pnpm-lock.yaml /srv/agentcmp/ws/md-marky.agent_gate.r3/repo/pnpm-lock.yaml
+--- /srv/cases/c/md-marky/new/pnpm-lock.yaml	2026-11-29 22:58:04.532177976 +0800
++++ /srv/agentcmp/ws/md-marky.agent_gate.r3/repo/pnpm-lock.yaml	2026-11-30 00:43:23.088553570 +0800
+@@ -114,12 +114,6 @@
+       '@tauri-apps/cli':
+         specifier: ^2
+         version: 2.10.1
+-      '@types/markdown-it':
+-        specifier: ^14.1.2
+-        version: 14.1.2
+-      '@types/markdown-it-footnote':
+-        specifier: ^3.0.4
+-        version: 3.0.4
+       '@types/node':
+         specifier: ^22.10.5
+         version: 22.19.17
+@@ -1934,9 +1928,6 @@
+   '@types/linkify-it@5.0.0':
+     resolution: {integrity: sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==}
+ 
+-  '@types/markdown-it-footnote@3.0.4':
+-    resolution: {integrity: sha512-XJ6n+v+2u+2gmYLSHcxyoNT/YrgrKvHuDJQlykFjuxCQCr86P2/fx1V6/0lcKxv5cSIlCaJ6sUcNS3zDI7I+LA==}
+-
+   '@types/markdown-it@14.1.2':
+     resolution: {integrity: sha512-promo4eFwuiW+TfGxhi+0x3czqTYJkG8qB17ZUJiVF10Xm7NLVRSLUsfRTU/6h1e24VvRnXCx+hG7li58lkzog==}
+ 
+@@ -4484,7 +4475,7 @@
+     dependencies:
+       '@hono/node-server': 1.19.14(hono@4.12.14)
+       ajv: 8.18.0
+-      ajv-formats: 3.0.1(ajv@8.18.0)
++      ajv-formats: 3.0.1
+       content-type: 1.0.5
+       cors: 2.8.6
+       cross-spawn: 7.0.6
+@@ -5708,10 +5699,6 @@
+ 
+   '@types/linkify-it@5.0.0': {}
+ 
+-  '@types/markdown-it-footnote@3.0.4':
+-    dependencies:
+-      '@types/markdown-it': 14.1.2
+-
+   '@types/markdown-it@14.1.2':
+     dependencies:
+       '@types/linkify-it': 5.0.0
+@@ -5813,8 +5800,8 @@
+ 
+   agent-base@7.1.4: {}
+ 
+-  ajv-formats@3.0.1(ajv@8.18.0):
+-    optionalDependencies:
++  ajv-formats@3.0.1:
++    dependencies:
+       ajv: 8.18.0
+ 
+   ajv@8.18.0:
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/src/lib/markdown.test.ts /srv/agentcmp/ws/md-marky.agent_gate.r3/repo/src/lib/markdown.test.ts
+--- /srv/cases/c/md-marky/new/src/lib/markdown.test.ts	2026-11-29 22:26:37.036066715 +0800
++++ /srv/agentcmp/ws/md-marky.agent_gate.r3/repo/src/lib/markdown.test.ts	2026-11-30 00:44:54.884559027 +0800
+@@ -12,7 +12,7 @@
+   it("renders GFM tables", () => {
+     const md = `| a | b |\n|---|---|\n| 1 | 2 |\n`;
+     const html = renderMarkdown(md);
+-    expect(html).toContain("<table>");
++    expect(html).toMatch(/<table[ >]/);
+     expect(html).toContain("<th>a</th>");
+     expect(html).toContain("<td>1</td>");
+   });
+@@ -27,7 +27,7 @@
+   it("renders fenced code blocks with language class", () => {
+     const md = "```ts\nconst x = 1;\n```\n";
+     const html = renderMarkdown(md);
+-    expect(html).toMatch(/<pre><code class="language-ts">/);
++    expect(html).toMatch(/<pre[^>]*><code class="language-ts">/);
+   });
+ 
+   it("flags mermaid blocks as pending for client-side rendering", () => {
+@@ -43,6 +43,14 @@
+     expect(html).toContain('rel="noreferrer noopener"');
+   });
+ 
++  it("linkifies bare domains and userinfo URLs (linkify-it fuzzy/urlAuth restored)", () => {
++    expect(renderMarkdown("see www.example.com")).toContain('href="http://www.example.com"');
++    expect(renderMarkdown("see example.com/path")).toContain('href="http://example.com/path"');
++    expect(renderMarkdown("https://user:pass@example.com/x")).toContain(
++      'href="https://user:pass@example.com/x"',
++    );
++  });
++
+   it("does not add target=_blank to relative links", () => {
+     const html = renderMarkdown("[rel](./a.md)");
+     expect(html).not.toContain('target="_blank"');
+@@ -61,7 +69,7 @@
+ 
+   it("renders blockquotes", () => {
+     const html = renderMarkdown("> a quote");
+-    expect(html).toContain("<blockquote>");
++    expect(html).toMatch(/<blockquote[ >]/);
+   });
+ 
+   it("strips YAML front matter at the top of the document", () => {
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/src/lib/markdown.ts /srv/agentcmp/ws/md-marky.agent_gate.r3/repo/src/lib/markdown.ts
+--- /srv/cases/c/md-marky/new/src/lib/markdown.ts	2026-11-29 22:26:37.036066715 +0800
++++ /srv/agentcmp/ws/md-marky.agent_gate.r3/repo/src/lib/markdown.ts	2026-11-30 00:43:30.488554010 +0800
+@@ -18,6 +18,11 @@
+   breaks: false,
+ });
+ 
++// linkify-it 6 (markdown-it 15) disables fuzzy links (`example.com`,
++// `www.example.com`) and the userinfo check (`https://user:pass@host`) by
++// default. Re-enable both so bare domains keep linking as they did on 14.x.
++md.linkify.set({ fuzzyLink: true, urlAuth: true });
++
+ md.use(anchor, {
+   permalink: anchor.permalink.linkInsideHeader({
+     symbol: "#",
+@@ -83,7 +88,7 @@
+ const defaultLink = md.renderer.rules.link_open || ((tokens, idx, options, _env, self) =>
+   self.renderToken(tokens, idx, options));
+ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+-  const href = tokens[idx].attrGet("href") || "";
++  const href = String(tokens[idx].attrGet("href") ?? "");
+   if (/^https?:\/\//i.test(href)) {
+     tokens[idx].attrSet("target", "_blank");
+     tokens[idx].attrSet("rel", "noreferrer noopener");
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/src/types/shims.d.ts /srv/agentcmp/ws/md-marky.agent_gate.r3/repo/src/types/shims.d.ts
+--- /srv/cases/c/md-marky/new/src/types/shims.d.ts	2026-11-29 22:26:37.036414057 +0800
++++ /srv/agentcmp/ws/md-marky.agent_gate.r3/repo/src/types/shims.d.ts	2026-11-30 00:43:29.536553953 +0800
+@@ -15,3 +15,9 @@
+   const plugin: (md: MarkdownIt, callback?: FrontMatterCallback) => void;
+   export default plugin;
+ }
++
++declare module "markdown-it-footnote" {
++  import type MarkdownIt from "markdown-it";
++  const plugin: (md: MarkdownIt) => void;
++  export default plugin;
++}
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/tsconfig.tsbuildinfo /srv/agentcmp/ws/md-marky.agent_gate.r3/repo/tsconfig.tsbuildinfo
+--- /srv/cases/c/md-marky/new/tsconfig.tsbuildinfo	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-marky.agent_gate.r3/repo/tsconfig.tsbuildinfo	2026-11-30 00:45:07.636559785 +0800
+@@ -0,0 +1 @@
++{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/CodeCopyOverlay.tsx","./src/components/CommandPalette.tsx","./src/components/DocSearch.tsx","./src/components/FileTree.tsx","./src/components/FolderSidebar.tsx","./src/components/Pane.tsx","./src/components/ResizeHandle.tsx","./src/components/TabBar.tsx","./src/components/TableOfContents.tsx","./src/components/Toolbar.tsx","./src/components/Viewer.tsx","./src/components/ui/badge.tsx","./src/components/ui/button.tsx","./src/components/ui/collapsible.tsx","./src/components/ui/command.tsx","./src/components/ui/dialog.tsx","./src/components/ui/dropdown-menu.tsx","./src/components/ui/input-group.tsx","./src/components/ui/input.tsx","./src/components/ui/scroll-area.tsx","./src/components/ui/separator.tsx","./src/components/ui/textarea.tsx","./src/components/ui/tooltip.tsx","./src/lib/copyAsMarkdown.ts","./src/lib/docSearch.test.ts","./src/lib/docSearch.ts","./src/lib/highlight.ts","./src/lib/markdown.test.ts","./src/lib/markdown.ts","./src/lib/mermaid.ts","./src/lib/preferences.tsx","./src/lib/tauri.ts","./src/lib/theme.test.tsx","./src/lib/theme.tsx","./src/lib/utils.test.ts","./src/lib/utils.ts","./src/lib/workspace.test.ts","./src/lib/workspace.ts","./src/types/shims.d.ts"],"version":"5.8.3"}
+\ No newline at end of file

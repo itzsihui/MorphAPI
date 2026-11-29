@@ -1,0 +1,5 @@
+Behaviour check (check 1 of 5): the project's code gives different results with the new library version than the ORIGINAL code gave with the old version, on the same inputs. 1 input(s) differ:
+- input "url http://www.youtube.com/watch?v=5Jt5GEr4AYg."
+    before (old version): "<p dir=\"auto\">url <a href=\"http://www.youtube.com/watch?v=5Jt5GEr4AYg\">http://www.youtube.com/watch?v=5Jt5GEr4AYg</a>.</p>\n"
+    now    (new version): "<p dir=\"auto\">url <a href=\"http://www.youtube.com/watch?v=5Jt5GEr4AYg.\">http://www.youtube.com/watch?v=5Jt5GEr4AYg.</a></p>\n"
+Unless a difference is required by the upgrade, make the project behave as before, then finish again.

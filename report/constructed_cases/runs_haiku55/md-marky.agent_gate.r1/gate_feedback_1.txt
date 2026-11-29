@@ -1,0 +1,8 @@
+Behaviour check (check 1 of 5): the project's code gives different results with the new library version than the ORIGINAL code gave with the old version, on the same inputs. 2 input(s) differ:
+- input "https://example.com/foo`bar`baz"
+    before (old version): "<p data-source-map=\"0,1\"><a href=\"https://example.com/foo%60bar%60baz\" target=\"_blank\" rel=\"noreferrer noopener\">https://example.com/foo`bar`baz</a></p>\n"
+    now    (new version): "<p data-source-map=\"0,1\"><a href=\"https://example.com/foo\" target=\"_blank\" rel=\"noreferrer noopener\">https://example.com/foo</a><code>bar</code>baz</p>\n"
+- input "http://cdecl.ridiculousfish.com/?q=int+%28*f%29+%28float+*%29%3B"
+    before (old version): "<p data-source-map=\"0,1\"><a href=\"http://cdecl.ridiculousfish.com/?q=int+%28*f%29+%28float+*%29%3B\" target=\"_blank\" rel=\"noreferrer noopener\">http://cdecl.ridiculousfish.com/?q=int+(*f)+(float+*)%3B</a></p>\n"
+    now    (new version): "<p data-source-map=\"0,1\"><a href=\"http://cdecl.ridiculousfish.com/?q=int\" target=\"_blank\" rel=\"noreferrer noopener\">http://cdecl.ridiculousfish.com/?q=int</a>+%28<em>f%29+%28float+</em>%29%3B</p>\n"
+Unless a difference is required by the upgrade, make the project behave as before, then finish again.

@@ -1,0 +1,70 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/src/lib/markdown.ts /srv/agentcmp/ws/md-marky.agent_gate.r2/repo/src/lib/markdown.ts
+--- /srv/cases/c/md-marky/new/src/lib/markdown.ts	2026-11-29 22:26:37.036066715 +0800
++++ /srv/agentcmp/ws/md-marky.agent_gate.r2/repo/src/lib/markdown.ts	2026-11-30 00:09:55.868434255 +0800
+@@ -18,6 +18,11 @@
+   breaks: false,
+ });
+ 
++// markdown-it 15 (linkify-it 6) turned off fuzzy links and URL auth scanning
++// by default. Re-enable them so bare domains (example.com, www.x.org) and
++// credentials-in-URL links autolink exactly as they did on markdown-it 14.
++md.linkify.set({ fuzzyLink: true, urlAuth: true });
++
+ md.use(anchor, {
+   permalink: anchor.permalink.linkInsideHeader({
+     symbol: "#",
+@@ -83,7 +88,7 @@
+ const defaultLink = md.renderer.rules.link_open || ((tokens, idx, options, _env, self) =>
+   self.renderToken(tokens, idx, options));
+ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+-  const href = tokens[idx].attrGet("href") || "";
++  const href = String(tokens[idx].attrGet("href") || "");
+   if (/^https?:\/\//i.test(href)) {
+     tokens[idx].attrSet("target", "_blank");
+     tokens[idx].attrSet("rel", "noreferrer noopener");
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/src/types/shims.d.ts /srv/agentcmp/ws/md-marky.agent_gate.r2/repo/src/types/shims.d.ts
+--- /srv/cases/c/md-marky/new/src/types/shims.d.ts	2026-11-29 22:26:37.036414057 +0800
++++ /srv/agentcmp/ws/md-marky.agent_gate.r2/repo/src/types/shims.d.ts	2026-11-30 00:11:02.656438225 +0800
+@@ -9,6 +9,36 @@
+   export default plugin;
+ }
+ 
++// markdown-it-anchor 9.2.0 ships declarations that import markdown-it's removed
++// `lib/*` subpaths, which breaks against markdown-it 15's bundled types.
++declare module "markdown-it-anchor" {
++  import type MarkdownIt from "markdown-it";
++  interface AnchorOptions {
++    permalink?: unknown;
++    slugify?: (s: string) => string;
++    [key: string]: unknown;
++  }
++  interface PermalinkOptions {
++    symbol?: string;
++    placement?: "before" | "after";
++    ariaHidden?: boolean;
++    [key: string]: unknown;
++  }
++  interface AnchorPlugin {
++    (md: MarkdownIt, options?: AnchorOptions): void;
++    permalink: { linkInsideHeader(options?: PermalinkOptions): unknown };
++  }
++  const anchor: AnchorPlugin;
++  export default anchor;
++}
++
++// Typed against markdown-it 15 directly; @types/markdown-it-footnote pins 14.
++declare module "markdown-it-footnote" {
++  import type MarkdownIt from "markdown-it";
++  const footnote: (md: MarkdownIt) => void;
++  export default footnote;
++}
++
+ declare module "markdown-it-front-matter" {
+   import type MarkdownIt from "markdown-it";
+   type FrontMatterCallback = (frontMatter: string) => void;
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-marky/new/tsconfig.tsbuildinfo /srv/agentcmp/ws/md-marky.agent_gate.r2/repo/tsconfig.tsbuildinfo
+--- /srv/cases/c/md-marky/new/tsconfig.tsbuildinfo	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-marky.agent_gate.r2/repo/tsconfig.tsbuildinfo	2026-11-30 00:11:09.668438642 +0800
+@@ -0,0 +1 @@
++{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/CodeCopyOverlay.tsx","./src/components/CommandPalette.tsx","./src/components/DocSearch.tsx","./src/components/FileTree.tsx","./src/components/FolderSidebar.tsx","./src/components/Pane.tsx","./src/components/ResizeHandle.tsx","./src/components/TabBar.tsx","./src/components/TableOfContents.tsx","./src/components/Toolbar.tsx","./src/components/Viewer.tsx","./src/components/ui/badge.tsx","./src/components/ui/button.tsx","./src/components/ui/collapsible.tsx","./src/components/ui/command.tsx","./src/components/ui/dialog.tsx","./src/components/ui/dropdown-menu.tsx","./src/components/ui/input-group.tsx","./src/components/ui/input.tsx","./src/components/ui/scroll-area.tsx","./src/components/ui/separator.tsx","./src/components/ui/textarea.tsx","./src/components/ui/tooltip.tsx","./src/lib/copyAsMarkdown.ts","./src/lib/docSearch.test.ts","./src/lib/docSearch.ts","./src/lib/highlight.ts","./src/lib/markdown.test.ts","./src/lib/markdown.ts","./src/lib/mermaid.ts","./src/lib/preferences.tsx","./src/lib/tauri.ts","./src/lib/theme.test.tsx","./src/lib/theme.tsx","./src/lib/utils.test.ts","./src/lib/utils.ts","./src/lib/workspace.test.ts","./src/lib/workspace.ts","./src/types/shims.d.ts"],"version":"5.8.3"}
+\ No newline at end of file

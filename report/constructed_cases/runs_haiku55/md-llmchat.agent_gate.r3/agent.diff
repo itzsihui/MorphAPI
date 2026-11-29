@@ -1,0 +1,286 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/package-lock.json /srv/agentcmp/ws/md-llmchat.agent_gate.r3/repo/package-lock.json
+--- /srv/cases/c/md-llmchat/new/package-lock.json	2026-11-29 22:58:17.280178734 +0800
++++ /srv/agentcmp/ws/md-llmchat.agent_gate.r3/repo/package-lock.json	2026-11-30 01:43:35.029411707 +0800
+@@ -12,6 +12,7 @@
+         "element-plus": "^2.9.3",
+         "highlight.js": "^11.11.1",
+         "katex": "^0.16.21",
++        "linkify-it": "^6.1.0",
+         "markdown-it": "^15.0.3",
+         "pinia": "^2.3.1",
+         "pinia-plugin-persistedstate": "^4.2.0",
+@@ -21,7 +22,6 @@
+       "devDependencies": {
+         "@eslint/js": "^9.21.0",
+         "@types/lodash": "^4.17.15",
+-        "@types/markdown-it": "^14.1.2",
+         "@types/node": "^22.13.5",
+         "@vitejs/plugin-vue": "^5.2.1",
+         "@vitest/coverage-v8": "^3.0.7",
+@@ -1595,13 +1595,6 @@
+       "integrity": "sha512-HMwFiRujE5PjrgwHQ25+bsLJgowjGjm5Z8FVSf0N6PwgJrwxH0QxzHYDcKsTfV3wva0vzrpqMTJS2jXPr5BMEQ==",
+       "license": "MIT"
+     },
+-    "node_modules/@types/linkify-it": {
+-      "version": "5.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/linkify-it/-/linkify-it-5.0.0.tgz",
+-      "integrity": "sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==",
+-      "dev": true,
+-      "license": "MIT"
+-    },
+     "node_modules/@types/lodash": {
+       "version": "4.17.15",
+       "resolved": "https://registry.npmjs.org/@types/lodash/-/lodash-4.17.15.tgz",
+@@ -1617,24 +1610,6 @@
+         "@types/lodash": "*"
+       }
+     },
+-    "node_modules/@types/markdown-it": {
+-      "version": "14.1.2",
+-      "resolved": "https://registry.npmjs.org/@types/markdown-it/-/markdown-it-14.1.2.tgz",
+-      "integrity": "sha512-promo4eFwuiW+TfGxhi+0x3czqTYJkG8qB17ZUJiVF10Xm7NLVRSLUsfRTU/6h1e24VvRnXCx+hG7li58lkzog==",
+-      "dev": true,
+-      "license": "MIT",
+-      "dependencies": {
+-        "@types/linkify-it": "^5",
+-        "@types/mdurl": "^2"
+-      }
+-    },
+-    "node_modules/@types/mdurl": {
+-      "version": "2.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/mdurl/-/mdurl-2.0.0.tgz",
+-      "integrity": "sha512-RGdgjQUZba5p6QEFAVx2OGb8rQDL/cPRG7GiedRzMcJ1tYnUANBncjbSB1NRGwbvjcPeikRABz2nshyPk1bhWg==",
+-      "dev": true,
+-      "license": "MIT"
+-    },
+     "node_modules/@types/node": {
+       "version": "22.13.5",
+       "resolved": "https://registry.npmjs.org/@types/node/-/node-22.13.5.tgz",
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/package.json /srv/agentcmp/ws/md-llmchat.agent_gate.r3/repo/package.json
+--- /srv/cases/c/md-llmchat/new/package.json	2026-11-29 22:58:17.204178730 +0800
++++ /srv/agentcmp/ws/md-llmchat.agent_gate.r3/repo/package.json	2026-11-30 01:43:34.749411690 +0800
+@@ -17,6 +17,7 @@
+     "element-plus": "^2.9.3",
+     "highlight.js": "^11.11.1",
+     "katex": "^0.16.21",
++    "linkify-it": "^6.1.0",
+     "markdown-it": "^15.0.3",
+     "pinia": "^2.3.1",
+     "pinia-plugin-persistedstate": "^4.2.0",
+@@ -26,7 +27,6 @@
+   "devDependencies": {
+     "@eslint/js": "^9.21.0",
+     "@types/lodash": "^4.17.15",
+-    "@types/markdown-it": "^14.1.2",
+     "@types/node": "^22.13.5",
+     "@vitejs/plugin-vue": "^5.2.1",
+     "@vitest/coverage-v8": "^3.0.7",
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/src/utils/markdown.test.ts /srv/agentcmp/ws/md-llmchat.agent_gate.r3/repo/src/utils/markdown.test.ts
+--- /srv/cases/c/md-llmchat/new/src/utils/markdown.test.ts	1970-01-01 07:30:00.000000000 +0730
++++ /srv/agentcmp/ws/md-llmchat.agent_gate.r3/repo/src/utils/markdown.test.ts	2026-11-30 01:46:08.489420829 +0800
+@@ -0,0 +1,37 @@
++import { describe, it, expect } from 'vitest'
++import { renderMarkdown } from './markdown'
++
++// Expected HTML is the output of the markdown-it 14 setup this module replaced.
++// These cases cover the linkify and image-alt behaviour that markdown-it 15 changed.
++describe('renderMarkdown keeps the markdown-it 14 output', () => {
++  const cases: [string, string][] = [
++    // Bare domains are linkified (fuzzy links).
++    ['visit example.com today', '<p>visit <a href="http://example.com">example.com</a> today</p>\n'],
++    ['see www.example.com/path?x=1', '<p>see <a href="http://www.example.com/path?x=1">www.example.com/path?x=1</a></p>\n'],
++    ['Ping www.example.org!', '<p>Ping <a href="http://www.example.org">www.example.org</a>!</p>\n'],
++    ['~~www.b.org~~', '<p><s><a href="http://www.b.org">www.b.org</a></s></p>\n'],
++    ['example.com<script>', '<p>example.com<script></p>\n'],
++    ['me@x.io1.', '<p>me@x.io1.</p>\n'],
++    // E-mail addresses.
++    ['Contact help@example.com.', '<p>Contact <a href="mailto:help@example.com">help@example.com</a>.</p>\n'],
++    // user:pass@ authentication is kept in the URL.
++    ['http://user:pass@example.com/x', '<p><a href="http://user:pass@example.com/x">http://user:pass@example.com/x</a></p>\n'],
++    // Paths end at ASCII punctuation; Unicode punctuation stays in the path.
++    ['(see https://example.com/a)', '<p>(see <a href="https://example.com/a">https://example.com/a</a>)</p>\n'],
++    ['https://example.com/a, then', '<p><a href="https://example.com/a">https://example.com/a</a>, then</p>\n'],
++    ['http://a.com/a_(b)_c)', '<p><a href="http://a.com/a_(b)_c">http://a.com/a_(b)_c</a>)</p>\n'],
++    ['link:https://a.com/x—dash', '<p>link:<a href="https://a.com/x%E2%80%94dash">https://a.com/x—dash</a></p>\n'],
++    [
++      '访问https://example.com/路径。谢谢',
++      '<p>访问<a href="https://example.com/%E8%B7%AF%E5%BE%84%E3%80%82%E8%B0%A2%E8%B0%A2">https://example.com/路径。谢谢</a></p>\n',
++    ],
++    // Image alt text leaves out code spans and escaped characters.
++    ['![a `b` c](x.png)', '<p><img src="x.png" alt="a  c"></p>\n'],
++    ['![x&copy;y](z)', '<p><img src="z" alt="xy"></p>\n'],
++    ['![a\\*b](x)', '<p><img src="x" alt="ab"></p>\n'],
++  ]
++
++  it.each(cases)('renders %j', (input, expected) => {
++    expect(renderMarkdown(input)).toBe(expected)
++  })
++})
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/md-llmchat/new/src/utils/markdown.ts /srv/agentcmp/ws/md-llmchat.agent_gate.r3/repo/src/utils/markdown.ts
+--- /srv/cases/c/md-llmchat/new/src/utils/markdown.ts	2026-11-29 22:26:37.568481698 +0800
++++ /srv/agentcmp/ws/md-llmchat.agent_gate.r3/repo/src/utils/markdown.ts	2026-11-30 01:45:26.927813515 +0800
+@@ -1,9 +1,95 @@
+-import MarkdownIt from 'markdown-it'
++import MarkdownIt, { type Token } from 'markdown-it'
++import { LinkifyIt, REBuilder } from 'linkify-it'
+ import hljs from 'highlight.js'
+ import katex from 'katex'
+ import 'highlight.js/styles/github.css'
+ import 'katex/dist/katex.min.css'
+ 
++// markdown-it 15 ships linkify-it 6, which changed the link-detection rules.
++// The rebuilder below restores the linkify-it 5 rules this app relied on:
++// - link paths end at ASCII punctuation such as `)` and `,`, while Unicode
++//   punctuation (CJK full-width marks, em dashes) stays part of the path;
++// - e-mail local parts use the old, narrower character set;
++// - IPv6 literal hosts are not linkified (support was added in linkify-it 6);
++// - there is no length cap on links.
++class LegacyREBuilder extends REBuilder {
++  get_path(): RegExp {
++    const zcc = this.src_ZCc
++    const separators = this.get_text_separators().source
++    const pseudoLetter = this.get_pseudo_letter().source
++    return new RegExp(
++      '(?:' +
++        '[/?#]' +
++        '(?:' +
++          `(?!${zcc}|${separators}|[()[\\]{}.,"'?!\\-;]).|` +
++          `\\[(?:(?!${zcc}|\\]).)*\\]|` +
++          `\\((?:(?!${zcc}|[)]).)*\\)|` +
++          `\\{(?:(?!${zcc}|[}]).)*\\}|` +
++          `\\"(?:(?!${zcc}|["]).)+\\"|` +
++          `\\'(?:(?!${zcc}|[']).)+\\'|` +
++          `\\'(?=${pseudoLetter}|[-])|` +
++          `\\.{2,}[a-zA-Z0-9%/&]|` +
++          `\\.(?!${zcc}|[.]|$)|` +
++          `\\-+|` +
++          `,(?!${zcc}|$)|` +
++          `;(?!${zcc}|$)|` +
++          `\\!+(?!${zcc}|[!]|$)|` +
++          `\\?(?!${zcc}|[?]|$)` +
++        ')+' +
++        '|\\/' +
++      ')?'
++    )
++  }
++
++  // Fuzzy e-mail hosts must end in a known TLD; linkify-it 6 accepts any word.
++  get_fuzzy_mail_host(): RegExp {
++    const domain = this.get_domain().source
++    return new RegExp(
++      `(?:${this.get_ipv4_addr().source}|(?:(?:(?:${domain})\\.)+(?:${this.get_tld().source})))` +
++        this.get_host_terminator().source
++    )
++  }
++
++  get_mail_name(): RegExp {
++    return /[-;:&=+$,.a-zA-Z0-9_][-;:&=+$,".a-zA-Z0-9_]{0,63}/
++  }
++
++  // linkify-it 5 had no IPv6 host support, so these never match.
++  get_ipv6_url_host(): RegExp {
++    return /(?!)/
++  }
++
++  get_ipv6_mail_host(): RegExp {
++    return /(?!)/
++  }
++}
++
++// markdown-it 14 gated linkify on linkify-it 5's quick "pretest" for whole inline
++// blocks, and on its full test for text runs. markdown-it 15 uses test() for both,
++// so test() here is the pretest, and match() reports "no links" as an empty list
++// (where linkify-it 6 returns null). A run with no links then passes through unchanged.
++class LegacyLinkifyIt extends LinkifyIt {
++  private readonly legacyPretest: RegExp
++
++  constructor(options: ConstructorParameters<typeof LinkifyIt>[0]) {
++    super(options)
++    const schemaSearch = this.re.get_schema_search().source
++    const tlds = this.re.get_tld().source
++    this.legacyPretest = new RegExp(
++      `(${schemaSearch})|(localhost|www\\.|\\.\\d{1,3}\\.|(?:\\.(?:${tlds})(?:${this.re.src_ZPCc}|>|$)))|@`,
++      'i'
++    )
++  }
++
++  test(text: string): boolean {
++    return this.legacyPretest.test(text)
++  }
++
++  match(text: string) {
++    return super.match(text) ?? []
++  }
++}
++
+ // 创建 markdown-it 实例
+ const md = new MarkdownIt({
+   html: true,
+@@ -32,6 +118,67 @@
+   }
+ })
+ 
++// linkify-it 6 disables fuzzy links (bare domains like example.com) and the
++// user:pass@ authentication scan by default; enable them again so linkification
++// matches the previous markdown-it behaviour.
++md.linkify = new LegacyLinkifyIt({
++  fuzzyLink: true,
++  urlAuth: true,
++  maxLength: Number.MAX_SAFE_INTEGER,
++  rebuilder: new LegacyREBuilder()
++})
++
++// markdown-it 15 changed image alt text: it now includes inline code (#1142) and
++// decodes escapes/entities inside the alt. Restore the previous alt text, which
++// left both out: this text_join rule does not descend into image children (as in
++// markdown-it 14), and the alt renderer below keeps only plain text.
++md.core.ruler.at('text_join', (state) => {
++  for (const blockToken of state.tokens) {
++    if (blockToken.type !== 'inline' || !blockToken.children) continue
++    const tokens = blockToken.children
++    const max = tokens.length
++    for (let i = 0; i < max; i++) {
++      if (tokens[i].type === 'text_special') tokens[i].type = 'text'
++    }
++    let curr = 0
++    let last = 0
++    for (curr = last = 0; curr < max; curr++) {
++      if (tokens[curr].type === 'text' && curr + 1 < max && tokens[curr + 1].type === 'text') {
++        tokens[curr + 1].content = tokens[curr].content + tokens[curr + 1].content
++      } else {
++        if (curr !== last) tokens[last] = tokens[curr]
++        last++
++      }
++    }
++    if (curr !== last) tokens.length = last
++  }
++})
++
++const legacyAltText = (tokens: Token[]): string => {
++  let result = ''
++  for (const token of tokens) {
++    switch (token.type) {
++      case 'text':
++        result += token.content
++        break
++      case 'image':
++        result += legacyAltText(token.children ?? [])
++        break
++      case 'html_inline':
++      case 'html_block':
++        result += token.content
++        break
++      case 'softbreak':
++      case 'hardbreak':
++        result += '\n'
++        break
++    }
++  }
++  return result
++}
++
++md.renderer.renderInlineAsText = (tokens) => legacyAltText(tokens)
++
+ // 移除列表项标签中的换行
+ md.renderer.rules.list_item_open = () => '<li>';
+ 

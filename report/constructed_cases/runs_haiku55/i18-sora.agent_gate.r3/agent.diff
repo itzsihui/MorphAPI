@@ -1,0 +1,54 @@
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/i18-sora/new/src/components/admin/CollectionSources.tsx /srv/agentcmp/ws/i18-sora.agent_gate.r3/repo/src/components/admin/CollectionSources.tsx
+--- /srv/cases/c/i18-sora/new/src/components/admin/CollectionSources.tsx	2026-11-29 22:26:34.859099908 +0800
++++ /srv/agentcmp/ws/i18-sora.agent_gate.r3/repo/src/components/admin/CollectionSources.tsx	2026-11-30 01:55:13.929453252 +0800
+@@ -2,6 +2,7 @@
+ import { useQuery, useQueryClient } from '@tanstack/react-query';
+ import { toast } from 'sonner';
+ import type { SourceInfo, SourcesResponse, SourceUpdate } from '@koimsurai/api-types';
++import type { TFunction } from 'i18next';
+ 
+ import { Switch } from '@/components/ui/switch';
+ import { at, useAdminT } from '@/i18n/admin-i18n';
+@@ -65,7 +66,7 @@
+ }
+ 
+ /** 狀態記號與右邊那行字 */
+-function describe(s: SourceInfo, t: (k: string, o?: Record<string, unknown>) => string): [State, string] {
++function describe(s: SourceInfo, t: TFunction): [State, string] {
+   if (!s.configured) return ['off', t('collection.sources.status.off')];
+   if (s.sync === false) return ['off', t('collection.sources.status.syncOff')];
+   const optionalOnly = s.fields.length > 0 && s.fields.every((f) => f.optional) && s.fields.every((f) => !f.from);
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/i18-sora/new/src/components/admin/ExcerptLinksEditor.tsx /srv/agentcmp/ws/i18-sora.agent_gate.r3/repo/src/components/admin/ExcerptLinksEditor.tsx
+--- /srv/cases/c/i18-sora/new/src/components/admin/ExcerptLinksEditor.tsx	2026-11-29 22:26:34.859099908 +0800
++++ /srv/agentcmp/ws/i18-sora.agent_gate.r3/repo/src/components/admin/ExcerptLinksEditor.tsx	2026-11-30 01:55:13.309453215 +0800
+@@ -117,7 +117,7 @@
+       if (!sel || sel.isCollapsed || !box.contains(sel.anchorNode) || !box.contains(sel.focusNode)) return;
+       const text = sel.toString().trim();
+       const why = checkSelection(excerpt, links, text);
+-      setProblem(why && t(`editor.links.problem.${why.key}`, why.params));
++      setProblem(why && t(`editor.links.problem.${why.key}`, why.params ?? {}));
+       setPicked(why ? null : text);
+     };
+     box.addEventListener('mouseup', take);
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/i18-sora/new/src/i18n/admin-i18n.ts /srv/agentcmp/ws/i18-sora.agent_gate.r3/repo/src/i18n/admin-i18n.ts
+--- /srv/cases/c/i18-sora/new/src/i18n/admin-i18n.ts	2026-11-29 22:26:34.868799881 +0800
++++ /srv/agentcmp/ws/i18-sora.agent_gate.r3/repo/src/i18n/admin-i18n.ts	2026-11-30 01:49:39.113433349 +0800
+@@ -37,6 +37,7 @@
+   supportedLngs: [...SUPPORTED_LOCALES],
+   ns: ['admin'],
+   defaultNS: 'admin',
++  returnEmptyString: true, // 與前台一致：空字串照舊直接顯示，不退回繁中
+   interpolation: { escapeValue: false }, // React 自己防 XSS
+ });
+ 
+diff -ruN '--exclude=node_modules' '--exclude=.git' '--exclude=.nuxt' '--exclude=.pnpm-store' /srv/cases/c/i18-sora/new/src/i18n/start-i18n.ts /srv/agentcmp/ws/i18-sora.agent_gate.r3/repo/src/i18n/start-i18n.ts
+--- /srv/cases/c/i18-sora/new/src/i18n/start-i18n.ts	2026-11-29 22:26:34.868799881 +0800
++++ /srv/agentcmp/ws/i18-sora.agent_gate.r3/repo/src/i18n/start-i18n.ts	2026-11-30 01:49:36.561433198 +0800
+@@ -160,6 +160,7 @@
+     fallbackLng: defaultLocale(),
+     supportedLngs: [...SUPPORTED_LOCALES],
+     defaultNS: 'common',
++    returnEmptyString: true, // v27 預設會把 '' 當缺字退回預設語系；en 的 thinking.label 刻意是空的，要照舊留白
+     interpolation: { escapeValue: false }, // React 自己防 XSS
+   });
+   return instance;
