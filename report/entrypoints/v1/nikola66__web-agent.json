@@ -1,0 +1,53 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__nikola66__web-agent",
+ "library": "markdown-it",
+ "filesAnalysed": 306,
+ "libImportFiles": [
+  "src/ui/components/artifact-preview/markdown-render.ts"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 6,
+ "sinks": 2,
+ "callbacksExcluded": 1,
+ "entries": [
+  {
+   "file": "src/ui/components/artifact-preview/markdown-render.ts",
+   "name": "highlightCode",
+   "exportName": null,
+   "module": "esm",
+   "inputParam": 0,
+   "paramName": "code",
+   "paramCount": 2,
+   "inputKind": "text",
+   "libCall": {
+    "file": "src/ui/components/artifact-preview/markdown-render.ts",
+    "line": 108,
+    "text": "MarkdownIt().utils.escapeHtml(code)"
+   },
+   "chain": [
+    "src/ui/components/artifact-preview/markdown-render.ts#highlightCode@L95(0)"
+   ],
+   "outerCandidates": []
+  },
+  {
+   "file": "src/ui/components/artifact-preview/markdown-render.ts",
+   "name": "renderArtifactMarkdown",
+   "exportName": "renderArtifactMarkdown",
+   "module": "esm",
+   "inputParam": 0,
+   "paramName": "text",
+   "paramCount": 2,
+   "inputKind": "text",
+   "libCall": {
+    "file": "src/ui/components/artifact-preview/markdown-render.ts",
+    "line": 324,
+    "text": "md.render(text)"
+   },
+   "chain": [
+    "src/ui/components/artifact-preview/markdown-render.ts#renderArtifactMarkdown@L319(0)"
+   ],
+   "outerCandidates": []
+  }
+ ],
+ "ms": 3733
+}

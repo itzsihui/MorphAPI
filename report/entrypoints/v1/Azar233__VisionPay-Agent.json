@@ -1,0 +1,34 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__Azar233__VisionPay-Agent/frontend",
+ "library": "markdown-it",
+ "filesAnalysed": 38,
+ "libImportFiles": [
+  "src/utils/markdown.js"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 3,
+ "sinks": 1,
+ "callbacksExcluded": 0,
+ "entries": [
+  {
+   "file": "src/utils/markdown.js",
+   "name": "renderMarkdown",
+   "exportName": "renderMarkdown",
+   "module": "esm",
+   "inputParam": 0,
+   "paramName": "text",
+   "paramCount": 1,
+   "inputKind": "text",
+   "libCall": {
+    "file": "src/utils/markdown.js",
+    "line": 30,
+    "text": "md .render(cleanText)"
+   },
+   "chain": [
+    "src/utils/markdown.js#renderMarkdown@L20(0)"
+   ],
+   "outerCandidates": []
+  }
+ ],
+ "ms": 877
+}

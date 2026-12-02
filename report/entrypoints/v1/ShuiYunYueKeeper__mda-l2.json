@@ -1,0 +1,14 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__ShuiYunYueKeeper__mda-l2",
+ "library": "markdown-it",
+ "filesAnalysed": 194,
+ "libImportFiles": [
+  "src/core/renderer.ts"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 3,
+ "sinks": 0,
+ "callbacksExcluded": 5,
+ "entries": [],
+ "ms": 6261
+}

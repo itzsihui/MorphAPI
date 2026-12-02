@@ -1,0 +1,14 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__cloudcraftlabs-io__fincraft/frontend",
+ "library": "markdown-it",
+ "filesAnalysed": 729,
+ "libImportFiles": [],
+ "unsupportedFiles": [
+  "src/components/MarkdownEditor.vue"
+ ],
+ "libCallSites": 0,
+ "sinks": 0,
+ "callbacksExcluded": 0,
+ "entries": [],
+ "ms": 4793
+}

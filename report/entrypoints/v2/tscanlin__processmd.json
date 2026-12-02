@@ -1,0 +1,14 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__tscanlin__processmd",
+ "library": "markdown-it",
+ "filesAnalysed": 4,
+ "libImportFiles": [
+  "index.js"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 5,
+ "sinks": 1,
+ "callbacksExcluded": 0,
+ "entries": [],
+ "ms": 733
+}

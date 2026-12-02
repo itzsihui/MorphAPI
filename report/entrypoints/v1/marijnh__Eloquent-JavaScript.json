@@ -1,0 +1,14 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__marijnh__Eloquent-JavaScript",
+ "library": "markdown-it",
+ "filesAnalysed": 78,
+ "libImportFiles": [
+  "src/markdown.mjs"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 4,
+ "sinks": 0,
+ "callbacksExcluded": 1,
+ "entries": [],
+ "ms": 3221
+}

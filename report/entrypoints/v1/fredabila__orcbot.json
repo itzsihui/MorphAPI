@@ -1,0 +1,14 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__fredabila__orcbot",
+ "library": "markdown-it",
+ "filesAnalysed": 155,
+ "libImportFiles": [
+  "src/skills/fileTools.ts"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 1,
+ "sinks": 0,
+ "callbacksExcluded": 0,
+ "entries": [],
+ "ms": 7216
+}

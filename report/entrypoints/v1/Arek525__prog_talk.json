@@ -1,0 +1,14 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__Arek525__prog_talk/frontend",
+ "library": "markdown-it",
+ "filesAnalysed": 7,
+ "libImportFiles": [],
+ "unsupportedFiles": [
+  "src/components/posts/PostList.vue"
+ ],
+ "libCallSites": 0,
+ "sinks": 0,
+ "callbacksExcluded": 0,
+ "entries": [],
+ "ms": 964
+}

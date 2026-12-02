@@ -1,0 +1,12 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__onevcat__transcrab",
+ "library": "markdown-it",
+ "filesAnalysed": 13,
+ "libImportFiles": [],
+ "unsupportedFiles": [],
+ "libCallSites": 0,
+ "sinks": 0,
+ "callbacksExcluded": 0,
+ "entries": [],
+ "ms": 2537
+}

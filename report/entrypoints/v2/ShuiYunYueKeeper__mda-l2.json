@@ -1,0 +1,47 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__ShuiYunYueKeeper__mda-l2",
+ "library": "markdown-it",
+ "filesAnalysed": 194,
+ "libImportFiles": [
+  "src/core/renderer.ts"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 4,
+ "sinks": 1,
+ "callbacksExcluded": 5,
+ "entries": [
+  {
+   "file": "src/core/renderer.ts",
+   "name": "renderMarkdown",
+   "exportName": "renderMarkdown",
+   "module": "esm",
+   "inputParam": 1,
+   "paramName": "text",
+   "paramCount": 2,
+   "inputKind": "text",
+   "libCall": {
+    "file": "src/core/renderer.ts",
+    "line": 192,
+    "text": "md.render(preprocessForRender(text))"
+   },
+   "chain": [
+    "src/core/renderer.ts#renderMarkdown@L191(1)",
+    "src/gui/preload.js#<anonymous>@L278(0)"
+   ],
+   "outerCandidates": [
+    "src/gui/preload.js#<anonymous>@L278"
+   ],
+   "libArgs": [
+    {
+     "param": 0,
+     "factory": {
+      "file": "src/core/renderer.ts",
+      "exportName": "createMarkdownIt",
+      "module": "esm"
+     }
+    }
+   ]
+  }
+ ],
+ "ms": 4357
+}

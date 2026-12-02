@@ -1,0 +1,40 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__inclusive-design__wecount.inclusivedesign.ca",
+ "library": "markdown-it",
+ "filesAnalysed": 29,
+ "libImportFiles": [
+  "src/filters/markdown.js"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 1,
+ "sinks": 1,
+ "callbacksExcluded": 0,
+ "entries": [
+  {
+   "file": "src/filters/markdown.js",
+   "name": "markdown",
+   "exportName": "default",
+   "module": "esm",
+   "inputParam": 0,
+   "paramName": "value",
+   "paramCount": 1,
+   "inputKind": "text",
+   "libCall": {
+    "file": "src/filters/markdown.js",
+    "line": 10,
+    "text": "md.render(value)"
+   },
+   "chain": [
+    "src/filters/markdown.js#markdown@L3(0)",
+    "src/shortcodes/expander.js#expander@L4(0)",
+    "src/admin/cms.js#toPreview@L52(0)"
+   ],
+   "outerCandidates": [
+    "src/shortcodes/expander.js#expander@L4 [exported]",
+    "src/admin/cms.js#toPreview@L52"
+   ],
+   "libArgs": []
+  }
+ ],
+ "ms": 744
+}

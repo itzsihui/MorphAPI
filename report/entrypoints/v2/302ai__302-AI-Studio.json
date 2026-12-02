@@ -1,0 +1,15 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__302ai__302-AI-Studio",
+ "library": "markdown-it",
+ "filesAnalysed": 386,
+ "libImportFiles": [],
+ "unsupportedFiles": [
+  "src/lib/components/buss/markdown/markdown-renderer.svelte",
+  "src/routes/(with-sidebar)/chat/components/message/export-dialog.svelte"
+ ],
+ "libCallSites": 0,
+ "sinks": 0,
+ "callbacksExcluded": 0,
+ "entries": [],
+ "ms": 3431
+}

@@ -1,0 +1,36 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__Kabir-Narula__fragments",
+ "library": "markdown-it",
+ "filesAnalysed": 27,
+ "libImportFiles": [
+  "src/model/fragment.js",
+  "src/routes/api/get.js"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 4,
+ "sinks": 2,
+ "callbacksExcluded": 0,
+ "entries": [
+  {
+   "file": "src/routes/api/get.js",
+   "name": "module.exports",
+   "exportName": null,
+   "module": "cjs",
+   "inputParam": 0,
+   "paramName": "req",
+   "paramCount": 2,
+   "inputKind": "text",
+   "libCall": {
+    "file": "src/routes/api/get.js",
+    "line": 102,
+    "text": "md.render(data.toString())"
+   },
+   "chain": [
+    "src/routes/api/get.js#module.exports@L6(0)"
+   ],
+   "outerCandidates": [],
+   "libArgs": []
+  }
+ ],
+ "ms": 783
+}

@@ -1,0 +1,15 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__srtr42t2-max__blog",
+ "library": "markdown-it",
+ "filesAnalysed": 238,
+ "libImportFiles": [
+  "src/pages/atom.xml.ts",
+  "src/pages/rss.xml.ts"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 6,
+ "sinks": 0,
+ "callbacksExcluded": 0,
+ "entries": [],
+ "ms": 3272
+}

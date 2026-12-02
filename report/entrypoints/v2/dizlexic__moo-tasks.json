@@ -1,0 +1,14 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__dizlexic__moo-tasks",
+ "library": "markdown-it",
+ "filesAnalysed": 131,
+ "libImportFiles": [],
+ "unsupportedFiles": [
+  "app/components/TaskComments.vue"
+ ],
+ "libCallSites": 0,
+ "sinks": 0,
+ "callbacksExcluded": 0,
+ "entries": [],
+ "ms": 1229
+}

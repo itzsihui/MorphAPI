@@ -1,0 +1,38 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__edmundhung__edmund.dev",
+ "library": "markdown-it",
+ "filesAnalysed": 25,
+ "libImportFiles": [
+  "app/utils/markdown.ts"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 1,
+ "sinks": 1,
+ "callbacksExcluded": 1,
+ "entries": [
+  {
+   "file": "app/utils/markdown.ts",
+   "name": "renderMarkdown",
+   "exportName": "renderMarkdown",
+   "module": "esm",
+   "inputParam": 0,
+   "paramName": "markdownSource",
+   "paramCount": 1,
+   "inputKind": "text",
+   "libCall": {
+    "file": "app/utils/markdown.ts",
+    "line": 139,
+    "text": "markdown.render(markdownSource)"
+   },
+   "chain": [
+    "app/utils/markdown.ts#renderMarkdown@L135(0)",
+    "app/controllers/blog/controller.tsx#show@L25(0)"
+   ],
+   "outerCandidates": [
+    "app/controllers/blog/controller.tsx#show@L25"
+   ],
+   "libArgs": []
+  }
+ ],
+ "ms": 875
+}

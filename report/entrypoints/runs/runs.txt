@@ -1,0 +1,7 @@
+Azar233__VisionPay-Agent         pm=npm 14.3.0->15.0.3 entry0: inputs=795 differ=6 newThrows=0 oldErrors=0
+nikola66__web-agent              pm=npm 14.1.1->15.0.3 entry0: inputs=795 differ=0 newThrows=0 oldErrors=795 | entry1: inputs=795 differ=6 newThrows=0 oldErrors=0
+openqase__openqase               pm=npm 14.3.3->15.0.3 entry0: inputs=795 differ=4 newThrows=0 oldErrors=0
+ungoldman__sitedown              pm=npm 13.0.2->15.0.3 entry0: inputs=795 differ=795 newThrows=795 oldErrors=0
+edmundhung__edmund.dev           pm=npm 14.1.1->15.0.3 entry0: inputs=795 differ=0 newThrows=0 oldErrors=795
+inclusive-design__wecount.inclusivedesign.ca pm=npm 15.0.0->15.0.3 entry0: inputs=795 differ=0 newThrows=0 oldErrors=0
+ShuiYunYueKeeper__mda-l2         pm=npm 14.2.0->15.0.3 entry0: inputs=795 differ=0 newThrows=0 oldErrors=0

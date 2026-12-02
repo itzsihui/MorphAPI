@@ -1,0 +1,15 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__siesgstarena__Arena-2.0",
+ "library": "markdown-it",
+ "filesAnalysed": 311,
+ "libImportFiles": [
+  "src/Components/common/MarkdownEditor/Editor.jsx",
+  "src/Components/common/MarkdownEditor/Viewer.jsx"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 2,
+ "sinks": 2,
+ "callbacksExcluded": 0,
+ "entries": [],
+ "ms": 19514
+}

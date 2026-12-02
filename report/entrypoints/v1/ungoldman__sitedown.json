@@ -1,0 +1,34 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__ungoldman__sitedown",
+ "library": "markdown-it",
+ "filesAnalysed": 2,
+ "libImportFiles": [
+  "index.js"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 13,
+ "sinks": 1,
+ "callbacksExcluded": 0,
+ "entries": [
+  {
+   "file": "index.js",
+   "name": "mdToHtml",
+   "exportName": null,
+   "module": "cjs",
+   "inputParam": 0,
+   "paramName": "filePath",
+   "paramCount": 2,
+   "inputKind": "path",
+   "libCall": {
+    "file": "index.js",
+    "line": 118,
+    "text": "md.render(body)"
+   },
+   "chain": [
+    "index.js#mdToHtml@L96(0)"
+   ],
+   "outerCandidates": []
+  }
+ ],
+ "ms": 677
+}

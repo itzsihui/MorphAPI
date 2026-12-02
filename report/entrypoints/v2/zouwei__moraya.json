@@ -1,0 +1,14 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__zouwei__moraya",
+ "library": "markdown-it",
+ "filesAnalysed": 180,
+ "libImportFiles": [
+  "src/lib/services/ai/image-insertion.ts"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 3,
+ "sinks": 0,
+ "callbacksExcluded": 2,
+ "entries": [],
+ "ms": 2420
+}

@@ -1,0 +1,38 @@
+{
+ "projectDir": "/srv/post/green/markdown-it__openqase__openqase",
+ "library": "markdown-it",
+ "filesAnalysed": 346,
+ "libImportFiles": [
+  "src/lib/markdown-server.ts"
+ ],
+ "unsupportedFiles": [],
+ "libCallSites": 4,
+ "sinks": 1,
+ "callbacksExcluded": 3,
+ "entries": [
+  {
+   "file": "src/lib/markdown-server.ts",
+   "name": "processMarkdown",
+   "exportName": "processMarkdown",
+   "module": "esm",
+   "inputParam": 0,
+   "paramName": "content",
+   "paramCount": 1,
+   "inputKind": "text",
+   "libCall": {
+    "file": "src/lib/markdown-server.ts",
+    "line": 70,
+    "text": "md.render(preprocessedContent)"
+   },
+   "chain": [
+    "src/lib/markdown-server.ts#processMarkdown@L65(0)",
+    "src/app/blog/[slug]/page.tsx#BlogPostPage@L57(0)"
+   ],
+   "outerCandidates": [
+    "src/app/blog/[slug]/page.tsx#BlogPostPage@L57 [exported]"
+   ],
+   "libArgs": []
+  }
+ ],
+ "ms": 2880
+}
