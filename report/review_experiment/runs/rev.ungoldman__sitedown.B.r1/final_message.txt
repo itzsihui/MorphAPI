@@ -1,0 +1,30 @@
+The markdown-it 15 bump broke the build, and I've fixed it without downgrading. The fix is in the working tree and not committed. One correction first: the test suite did not pass on this checkout. The emoji plugin crashed on load, so every test that renders markdown failed.
+
+**What broke**
+- markdown-it 15 removed `md.utils.assign`. `markdown-it-emoji@2.0.2` calls it, which is the `TypeError` in the MorphAPI report.
+- `markdown-it-emoji@3.1.0` no longer uses it. Its CJS build exports `{ bare, full, light }`, so the project now uses `.full`.
+- The output for my emoji samples is identical to the baseline.
+
+**Other behaviour changes, from linkify-it 6**
+- Bare URLs with `user:pass@` were no longer linked. Fuzzy links were also disabled.
+- I restored these with `md.linkify.set({ fuzzyLink: true, fuzzyEmail: false, urlAuth: true })` in `mdToHtml`.
+- `fuzzyEmail: false` is needed because the baseline never auto-linked bare emails. That comes from the project's existing `md.linkify.tlds('.md', false)` call, which replaces the TLD list with `.md` in both versions. The comment in `index.js` explains this.
+
+**Changes made**
+- `package.json`: `markdown-it-emoji` `^2.0.0` → `^3.1.0`. `package-lock.json` is git-ignored, so it isn't part of the commit.
+- `index.js`: `.full` emoji import and the linkify options above.
+- `test/index.js` plus `test/fixtures/md/autolink.md`: three regression checks for emoji, auth-URL autolinking and bare emails.
+
+**Verification**
+- I rendered 14 markdown files (the test fixtures, the repo's own docs and a set of edge cases) through the baseline at 14.3.3 and the fixed tree, under three option sets. The fixed tree matches on everything except the items below.
+- `standard` lint passes.
+- The full suite passes on a scratch copy: 39/39 on two runs.
+
+**Changed on purpose, not reverted**
+- **Image alt text** now includes inline code, and entities like `&copy;` are decoded. The baseline dropped both. This is the upstream #1142 fix. Restoring the old behaviour would mean reintroducing the bug.
+- **Unicode punctuation in URLs**: `。` after a CJK URL is no longer part of the link. linkify-it 6 has no option to restore the old behaviour.
+- I checked the other release-note items (entities without semicolons, lowercase `<!doctype`, backslash before a space in link destinations, reference definitions) and saw no output difference on my corpus.
+- I did not test against markdown-it's own example suite, which I couldn't fetch offline.
+
+**Pre-existing problem, not fixed**
+- `copyAssets()` in `index.js` runs an unawaited `cp`. The site-generation test then deletes `test/build` while `cp` is still writing, and the suite crashes with `ENOTEMPTY`. This happens on the unmodified baseline too, on all four runs. The fix belongs in `copyAssets` (await the copy or use `fs.cpSync`), which changes library behaviour, so I left it for you to decide.

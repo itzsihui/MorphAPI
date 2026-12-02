@@ -1,0 +1,47 @@
+diff --git a/src/ui/components/artifact-preview/markdown-render.ts b/src/ui/components/artifact-preview/markdown-render.ts
+index 156e14a..42ae7ab 100644
+--- a/src/ui/components/artifact-preview/markdown-render.ts
++++ b/src/ui/components/artifact-preview/markdown-render.ts
+@@ -28,6 +28,8 @@ import xml from "highlight.js/lib/languages/xml";
+ import yaml from "highlight.js/lib/languages/yaml";
+ import taskLists from "markdown-it-task-lists";
+ 
++type MarkdownIt = InstanceType<typeof MarkdownIt>;
++
+ const ALERT_TYPES = ["note", "tip", "important", "warning", "caution"] as const;
+ type AlertType = (typeof ALERT_TYPES)[number];
+ 
+@@ -281,7 +283,7 @@ function externalLinksPlugin(md: MarkdownIt) {
+ 
+   md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+     const token = tokens[idx];
+-    const href = token.attrGet("href") ?? "";
++    const href = String(token.attrGet("href") ?? "");
+     if (/^https?:\/\//i.test(href)) {
+       token.attrSet("target", "_blank");
+       token.attrSet("rel", "noopener noreferrer");
+@@ -301,6 +303,8 @@ const md = new MarkdownIt({ html: false, linkify: true, breaks: true, typographe
+   .use(externalLinksPlugin);
+ 
+ md.enable(["table"]);
++// linkify-it 6 disabled fuzzy links (www.x.com, bare domains) by default; keep 14.x behaviour.
++md.linkify.set({ fuzzyLink: true });
+ 
+ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+   const token = tokens[idx];
+diff --git a/tests/markdown-render.test.ts b/tests/markdown-render.test.ts
+index 79c1cd3..988d8eb 100644
+--- a/tests/markdown-render.test.ts
++++ b/tests/markdown-render.test.ts
+@@ -44,6 +44,11 @@ test("renderArtifactMarkdown preserves mermaid fences", () => {
+   assert.match(html, /data-code=/);
+ });
+ 
++test("renderArtifactMarkdown autolinks bare domains", () => {
++  const html = renderArtifactMarkdown("see www.example.org now");
++  assert.match(html, /<a href="http:\/\/www\.example\.org" target="_blank"/);
++});
++
+ test("renderArtifactMarkdown adds heading anchors", () => {
+   const html = renderArtifactMarkdown("## My Section");
+   assert.match(html, /id="my-section"/);

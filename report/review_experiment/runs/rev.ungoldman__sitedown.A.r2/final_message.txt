@@ -1,0 +1,31 @@
+The upgrade broke the project: as delivered, `npm test` crashed on load and the site could not build. I've fixed it in `index.js` without downgrading markdown-it, and added a regression test. Two intentional upstream changes remain, which I left alone for you to decide.
+
+**What I found**
+
+- **Crash (the main breakage):** markdown-it 15 removed `md.utils.assign`, which `markdown-it-emoji@2` calls when it is registered. Every render threw `md.utils.assign is not a function`, so the suite never ran. Your note said the tests pass; they did not on this commit.
+- **Definition lists:** 15 removed the `StateBlock#ddIndent` field (default `-1` in 14.3.3), which `markdown-it-deflist` uses to decide whether a definition line can interrupt a paragraph. Without it, `Paragraph\nTerm\n: def` split into two paragraphs.
+- **Bare emails:** linkify-it 6 now autolinks `foo@bar.com`, and also `x@y.md`, which the existing `.md` filename rule was meant to exclude. Sitedown never linked bare emails before, because its `tlds('.md', false)` call empties the TLD list.
+
+**What I changed**
+
+- `index.js`: a new `markdownItCompat(md)` helper, called from `mdToHtml`. It restores `md.utils.assign` (via `Object.assign`), sets `ddIndent = -1` on a per-instance subclass of the block state (no global prototype mutation), and sets `fuzzyEmail: false`.
+- `test/index.js`: one new test covering emoji, the definition-list case, and the bare email. Its expected output was generated from the 14.3.3 baseline.
+
+**Verification**
+
+- I built the pre-bump project from `HEAD~1` in a scratch directory and rendered 19 corpus files under three option sets (57 cases). After the fix, 51 match the baseline exactly. The other six are the two intentional changes below.
+- Link edge cases (`localhost`, `//localhost`, schema links, `www.` domains, `ftp://`) are identical to baseline.
+- The project's own docs build (`bin.js`, 13 files) with zero diff against the baseline.
+- `standard` is clean. All 37 assertions pass, including the new one. The new test fails on the unpatched bump.
+
+**Left as-is, for you to decide**
+
+These are upstream fixes the release notes call out. Reverting them would mean deliberately reintroducing bugs, so I didn't:
+- **CJK punctuation** now ends a bare URL at the full-width `。`/`，`. Before, the punctuation was included in the link and percent-encoded into the URL.
+- **Image alt text** now includes inline code. `![a \`code\` b](x.png)` gives `alt="a code b"` where it used to give `alt="a  b"`.
+
+If you want exact 14.3.3 output for these too, say so and I'll add it.
+
+**Also noticed, not fixed:** the test run throws `ENOTEMPTY` during teardown (`test/index.js` site-generation test, `rmSync` of `test/build` racing with the async asset copy). It happens on the baseline tree too, so it predates this bump. It is intermittent and does not fail the assertions.
+
+Nothing is committed. The changes are uncommitted in the working tree.

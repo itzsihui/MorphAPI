@@ -1,0 +1,123 @@
+diff --git a/package-lock.json b/package-lock.json
+index 4c2012d..5e80ca3 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -34,7 +34,6 @@
+       "devDependencies": {
+         "@playwright/test": "^1.59.1",
+         "@tailwindcss/vite": "^4.1.7",
+-        "@types/markdown-it": "^14.1.2",
+         "@types/node": "^25.6.0",
+         "@types/react": "^19.1.2",
+         "@types/react-dom": "^19.1.2",
+@@ -2916,7 +2915,7 @@
+       "version": "19.2.14",
+       "resolved": "https://registry.npmjs.org/@types/react/-/react-19.2.14.tgz",
+       "integrity": "sha512-ilcTH/UniCkMdtexkoCN0bI7pMcJDvmQFPvuPvmEaYA/NSfFTAgdUSLAoVjaRJm7+6PvcM+q1zYOwS4wTYMF9w==",
+-      "dev": true,
++      "devOptional": true,
+       "license": "MIT",
+       "dependencies": {
+         "csstype": "^3.2.2"
+@@ -3566,7 +3565,7 @@
+       "version": "3.2.3",
+       "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.3.tgz",
+       "integrity": "sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==",
+-      "dev": true,
++      "devOptional": true,
+       "license": "MIT"
+     },
+     "node_modules/cytoscape": {
+diff --git a/package.json b/package.json
+index 986b502..9cf7fa6 100644
+--- a/package.json
++++ b/package.json
+@@ -51,7 +51,6 @@
+   "devDependencies": {
+     "@playwright/test": "^1.59.1",
+     "@tailwindcss/vite": "^4.1.7",
+-    "@types/markdown-it": "^14.1.2",
+     "@types/node": "^25.6.0",
+     "@types/react": "^19.1.2",
+     "@types/react-dom": "^19.1.2",
+@@ -64,5 +63,9 @@
+     "tsx": "^4.21.0",
+     "typescript": "^5.8.3",
+     "vite": "^6.3.4"
++  },
++  "overrides": {
++    "@mdit/plugin-katex": { "markdown-it": "$markdown-it" },
++    "@mdit/plugin-mark": { "markdown-it": "$markdown-it" }
+   }
+ }
+diff --git a/src/ui/components/artifact-preview/markdown-render.ts b/src/ui/components/artifact-preview/markdown-render.ts
+index 156e14a..bb37819 100644
+--- a/src/ui/components/artifact-preview/markdown-render.ts
++++ b/src/ui/components/artifact-preview/markdown-render.ts
+@@ -1,4 +1,4 @@
+-import MarkdownIt from "markdown-it";
++import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from "markdown-it";
+ import DOMPurify from "dompurify";
+ import { katex } from "@mdit/plugin-katex";
+ import { mark as markPlugin } from "@mdit/plugin-mark";
+@@ -143,7 +143,7 @@ function findBlockquoteAlert(tokens: MdToken[], openIdx: number): { type: AlertT
+   return null;
+ }
+ 
+-function strikethroughPlugin(md: MarkdownIt) {
++function strikethroughPlugin(md: MarkdownItInstance) {
+   md.inline.ruler.before("emphasis", "strikethrough", (state, silent) => {
+     const max = state.posMax;
+     if (state.src.charCodeAt(state.pos) !== 0x7e /* ~ */) return false;
+@@ -193,7 +193,7 @@ function stripAlertInline(inline: MdToken & { children?: MdToken[] }) {
+   return true;
+ }
+ 
+-function githubAlertsPlugin(md: MarkdownIt) {
++function githubAlertsPlugin(md: MarkdownItInstance) {
+   md.core.ruler.push("github_alerts_children", (state) => {
+     const tokens = state.tokens as Array<MdToken & { children?: MdToken[]; meta?: { alertType?: AlertType } }>;
+     for (let i = 0; i < tokens.length; i++) {
+@@ -244,7 +244,7 @@ function githubAlertsPlugin(md: MarkdownIt) {
+   };
+ }
+ 
+-function headingAnchorsPlugin(md: MarkdownIt) {
++function headingAnchorsPlugin(md: MarkdownItInstance) {
+   const defaultHeadingOpen =
+     md.renderer.rules.heading_open ??
+     ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+@@ -260,7 +260,7 @@ function headingAnchorsPlugin(md: MarkdownIt) {
+   };
+ }
+ 
+-function tableScrollPlugin(md: MarkdownIt) {
++function tableScrollPlugin(md: MarkdownItInstance) {
+   const defaultTableOpen =
+     md.renderer.rules.table_open ??
+     ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+@@ -274,14 +274,14 @@ function tableScrollPlugin(md: MarkdownIt) {
+     `${defaultTableClose(tokens, idx, options, env, self)}</div>`;
+ }
+ 
+-function externalLinksPlugin(md: MarkdownIt) {
++function externalLinksPlugin(md: MarkdownItInstance) {
+   const defaultLinkOpen =
+     md.renderer.rules.link_open ??
+     ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+ 
+   md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+     const token = tokens[idx];
+-    const href = token.attrGet("href") ?? "";
++    const href = String(token.attrGet("href") ?? "");
+     if (/^https?:\/\//i.test(href)) {
+       token.attrSet("target", "_blank");
+       token.attrSet("rel", "noopener noreferrer");
+@@ -301,6 +301,7 @@ const md = new MarkdownIt({ html: false, linkify: true, breaks: true, typographe
+   .use(externalLinksPlugin);
+ 
+ md.enable(["table"]);
++md.linkify.set({ fuzzyLink: true, urlAuth: true });
+ 
+ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+   const token = tokens[idx];

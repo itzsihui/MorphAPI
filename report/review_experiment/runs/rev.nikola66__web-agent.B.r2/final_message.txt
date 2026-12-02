@@ -1,0 +1,19 @@
+I restored four of the six rendering differences and fixed two breakages the bump introduced. Two mailto outputs still differ, and I left them alone deliberately. Nothing is committed.
+
+**What changed (in the repo)**
+
+1. **Linkify defaults (`markdown-it` 15 → linkify-it 6)** — `src/ui/components/artifact-preview/markdown-render.ts`: added `md.linkify.set({ fuzzyLink: true, urlAuth: true })`. linkify-it 6 turned off bare-domain linking (`www.example.org`, `google.com`, `i.org`, `xn--n3h.net`) and auth-part matching in URLs. `urlAuth` matters: without it, `http://user:pass@example.com/x` was cut to `http://user`. Those options restore the 14.1.1 output for four of the six inputs, exactly.
+
+2. **TypeScript breakage** — the same file, 15.x ships its own types, so `@types/markdown-it` is stale and `tsc` failed. I removed it from `package.json` (lock updated) and changed the type import to `MarkdownItInstance`. I also wrapped `attrGet("href")` in `String()`, since it's now typed `string | number`.
+
+3. **Install breakage** — `@mdit/plugin-katex@0.25.2` and `@mdit/plugin-mark@0.23.2` declare a peer of `markdown-it ^14`. Without `legacy-peer-deps`, `npm install`/`npm ci` fails with ERESOLVE on the Dependabot lock. I added an npm `overrides` entry that aligns those two peers with the root markdown-it. I verified their output is unchanged under 15. I did not upgrade them to katex 1.x / mark 2.x: katex 1.x emits `katex-base`/`katex-strut`-prefixed classes that the project's katex 0.17 stylesheet doesn't target, which would change the math layout.
+
+**Verification**
+- `tsc -b --noEmit` clean; `npm test` 1070 pass, 0 fail; `npm run build` succeeds, same single oversized-chunk warning as the pre-bump baseline; the markdown chunk is actually slightly smaller.
+- `npm ci --dry-run` now resolves without legacy flags.
+- Plugin-heavy samples (KaTeX, mark, task lists, alerts, tables, code, reference links) render identically to the 14.1.1 baseline, apart from random task-list IDs and the alt-text item below.
+- I did not smoke-test the panel in `npm run dev`; the checks above are at the renderer level.
+
+**What still differs (deliberate upstream changes I did not work around)**
+- **Mailto inputs (2 of the 6):** the 15.x output is `mailto:foo@bar.example.com` linked, with the surrounding `href=“…”` as text. The 14.1.1 output was a malformed link (`href="mailto:…`). This comes from linkify-it 6's unicode-punctuation terminator, which has no option to disable. Restoring the old result would need a custom linkify rebuilder. My recommendation is to accept the new output, since the old link target was invalid. Tell me if you want it preserved anyway.
+- **Image alt text (not in the MorphAPI list):** `![alt \`code\` text](…)` now renders `alt="alt code text"` rather than `alt="alt  text"`. This is the 15.0.0 change #1142 (include inline code in alt text), which matches CommonMark. I'd keep it.

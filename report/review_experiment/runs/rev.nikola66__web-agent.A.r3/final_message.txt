@@ -1,0 +1,46 @@
+The markdown-it 15 bump had three real problems. I fixed all of them in the working tree, but did not commit. The bump's own package-lock change was already committed, so these changes are on top of it.
+
+## What I found
+
+1. **Type-check broken.** `tsc` failed with 78 errors. markdown-it 15 no longer exposes `MarkdownIt` as a default-import type, and `@types/markdown-it` was stale. The release notes say to remove it.
+2. **Link detection changed (behaviour regression).** linkify-it 6 turned off two defaults:
+   - bare domains like `example.com` and `www.x.org/a` stopped being linked;
+   - `http://user:pass@host` and `https://u@host` were cut off after the username.
+3. **Dependency tree invalid.** `@mdit/plugin-katex` 0.25 and `@mdit/plugin-mark` 0.23 declare `markdown-it ^14` peers, so `npm ls` reported the tree as invalid.
+4. **Math styling would have broken.** Once the plugin was upgraded, its KaTeX markup used 0.19 class names (`katex-strut`), but the app imports KaTeX 0.17's stylesheet (`.strut`).
+
+## What I changed
+
+- `src/ui/components/artifact-preview/markdown-render.ts`:
+  - imports the named `MarkdownIt` type as `Md` and uses it in the five plugin signatures;
+  - adds `md.linkify.set({ fuzzyLink: true, urlAuth: true })` to restore the old linkify behaviour;
+  - wraps `attrGet("href")` in `String(...)`, because v15 types it as `string | number`.
+- `src/vite-env.d.ts`: uses the named type import for `markdown-it-task-lists`.
+- `package.json`:
+  - removed the `@types/markdown-it` devDependency;
+  - `@mdit/plugin-katex` ^0.25.2 → ^1.2.1 and `@mdit/plugin-mark` ^0.23.2 → ^2.2.0, the versions that accept markdown-it 15;
+  - `katex` ^0.17.0 → ^0.19.1, so the stylesheet matches the plugin's markup.
+- `tests/markdown-render.test.ts`: one regression test for bare-domain and userinfo links.
+
+I did not downgrade markdown-it.
+
+## Verification
+
+- Link output: I compared markdown-it 14.1.1 (scratch install) against the new setup on 12 link samples. With the two linkify options restored, all 12 match.
+- Plugins: with the new katex and mark, output matches the old plugins apart from the KaTeX class names (now aligned with the CSS) and random task-list IDs.
+- `tsc -b --noEmit`: 0 errors (was 78).
+- `npm ls`: clean (was invalid).
+- `npm test`: 1072 tests, 1071 pass, 0 fail, 1 skipped (I didn't check which).
+- `npm run build`: succeeds. The markdown chunk shrank from 710 kB to 707 kB, and the CSS grew from 29 kB to 30 kB. The set of chunks over 500 kB is the same as on the base commit.
+
+## Behaviour I left as upstream
+
+These are the CommonMark fixes from the release notes. Reverting them would mean forking the parser, so I kept them:
+- `[b](foo\ )` now produces a link to `foo%5C` (previously no link).
+- Image alt text now includes inline code (`alt code text`, previously `alt  text`).
+- Named entities now need a trailing semicolon. My samples showed no difference.
+
+## Not done
+
+- The AGENTS.md checklist asks for a one-time browser smoke test of the affected panel in `npm run dev`. I did not run it, so the KaTeX styling change is verified by reading the CSS class names, not by looking at the rendered page.
+- The `npm ci` I used for the base-build comparison needed `--ignore-scripts`, because an ONNX postinstall download fails in this environment. I removed that scratch copy afterwards.

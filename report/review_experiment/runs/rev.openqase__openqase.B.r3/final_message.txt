@@ -1,0 +1,28 @@
+The markdown-it 15.0.3 bump changed how bare domains are autolinked. I fixed that in the project without downgrading markdown-it. Tests, typecheck, and lint pass. Nothing is committed yet.
+
+**What changed in behaviour**
+
+markdown-it 15 pulls in linkify-it 6, which no longer makes fuzzy links by default. The project uses `linkify: true` with default options, so bare domains such as `google.com` and `www.example.org` stopped linking. Enabling `fuzzyLink` brings back the 14.3.3 output for all four MorphAPI diffs. The `xn--n3h.net` case was the same cause: once it stopped being a link, the typographer turned `--` into an en dash.
+
+**What I changed**
+
+- `src/lib/markdown-server.ts`: after creating the instance, `mdInstance.linkify.set({ fuzzyLink: true })`, with a comment explaining why. I also changed the type annotation to the named `MarkdownIt` type export. This is needed because markdown-it 15's default export is now a value, not a type.
+- `package.json` and `package-lock.json`: removed `@types/markdown-it`, as the release notes ask. markdown-it 15 ships its own declarations, and the old package caused 21 TypeScript errors. I edited the lockfile by hand to remove only the three `@types` entries and the root line. A plain `npm uninstall` also added 44 unrelated packages, so I reverted that.
+- `src/lib/markdown-server.test.ts`: three regression tests covering the four MorphAPI inputs.
+- `CHANGELOG.md`: a Fixed entry under `[Unreleased]`, per the project's CLAUDE.md.
+
+**Verification**
+
+- Full unit suite: 55 files, 750 tests passing.
+- `tsc --noEmit`: 0 errors. ESLint on the two touched files: clean.
+- Old vs new rendering on the project's content: I compared markdown-it 14.3.3 (with the project's options and preprocessing) against the fixed 15.0.3 on all 95 repo markdown files and on `supabase/seed.sql`. The output is identical in every case. Without the fix, 17 of those files render differently.
+- I did not run `next build` or check the pages in a browser.
+
+**Other 15.0 changes I did not need to change**
+
+The release notes list other rendering changes: named entities now need a trailing semicolon, a few CommonMark edge cases changed, and image alt text now includes inline code. None of them changed the repo's own content, so I left them alone. If CMS content contains entities without semicolons, it's worth checking.
+
+**Environment notes**
+
+- The default npm cache in the home directory is not writable here. I used `npm_config_cache=/tmp/npm-cache-md` for the npm commands.
+- `/tmp/md14` already existed with files I didn't create, so I left it untouched and used a fresh temp directory for the 14.3.3 comparison. I removed my own temp files afterwards.

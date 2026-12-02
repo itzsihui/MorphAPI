@@ -1,0 +1,47 @@
+diff --git a/frontend/src/utils/markdown.js b/frontend/src/utils/markdown.js
+index 00192c1..0a5c4dd 100644
+--- a/frontend/src/utils/markdown.js
++++ b/frontend/src/utils/markdown.js
+@@ -12,6 +12,12 @@ const md = new MarkdownIt({
+   breaks: true, // 将 \n 转为 <br>
+ })
+ 
++// linkify-it v6（markdown-it 15）默认关闭以下能力；为保持与 markdown-it 14 一致的
++// 自动链接行为，显式开启：
++// - fuzzyLink：识别不带 http(s):// 前缀的域名与 www. 链接
++// - urlAuth：保留 URL 中的 user:pass@ 认证部分，不把链接截断在冒号处
++md.linkify.set({ fuzzyLink: true, urlAuth: true })
++
+ /**
+  * 将 Markdown 文本渲染为 HTML
+  * @param {string} text - Markdown 文本
+diff --git a/frontend/tests/utils/markdown.test.js b/frontend/tests/utils/markdown.test.js
+new file mode 100644
+index 0000000..e43f97c
+--- /dev/null
++++ b/frontend/tests/utils/markdown.test.js
+@@ -0,0 +1,24 @@
++import { describe, expect, it } from 'vitest'
++
++import { renderMarkdown } from '@/utils/markdown'
++
++describe('renderMarkdown autolinks', () => {
++  it('links bare domains and www. prefixes without a scheme', () => {
++    expect(renderMarkdown('Visit example.com for details')).toContain(
++      '<a href="http://example.com">example.com</a>',
++    )
++    expect(renderMarkdown('See www.example.com/docs')).toContain(
++      '<a href="http://www.example.com/docs">www.example.com/docs</a>',
++    )
++  })
++
++  it('keeps user:pass@ authentication data inside the URL', () => {
++    expect(renderMarkdown('go to https://user:pass@example.com/x')).toContain(
++      '<a href="https://user:pass@example.com/x">https://user:pass@example.com/x</a>',
++    )
++  })
++
++  it('does not render raw HTML', () => {
++    expect(renderMarkdown('<b>x</b>')).not.toContain('<b>')
++  })
++})

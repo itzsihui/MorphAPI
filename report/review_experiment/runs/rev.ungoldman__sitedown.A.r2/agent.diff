@@ -1,0 +1,69 @@
+diff --git a/index.js b/index.js
+index 45c2574..b99e88e 100644
+--- a/index.js
++++ b/index.js
+@@ -86,6 +86,33 @@ function copyAssets (source, dest) {
+   }
+ }
+ 
++/**
++ * Restores the markdown-it 14 behaviour that sitedown depends on, after
++ * upgrading to markdown-it 15. Changes the instance in place.
++ *
++ * - `md.utils.assign` was removed; markdown-it-emoji@2 calls it on load.
++ * - `state.ddIndent` no longer defaults to -1; markdown-it-deflist uses it to
++ *   tell whether it is inside a definition, so a definition line could start
++ *   a new list and break up a paragraph.
++ * - Bare email addresses are no longer autolinked. Sitedown never linked them
++ *   before (its `.md` TLD override emptied the TLD list), so keep that output.
++ *
++ * @param  {MarkdownIt} md
++ */
++function markdownItCompat (md) {
++  if (!md.utils.assign) md.utils.assign = Object.assign
++
++  const BaseState = md.block.State
++  md.block.State = class extends BaseState {
++    constructor (...args) {
++      super(...args)
++      this.ddIndent = -1
++    }
++  }
++
++  md.linkify.set({ fuzzyEmail: false })
++}
++
+ /**
+  * Turns markdown file into HTML.
+  *
+@@ -98,6 +125,9 @@ function mdToHtml (filePath, opts) {
+   if (!opts) opts = {}
+ 
+   let md = markdownIt(mdOpts)
++  markdownItCompat(md)
++
++  md = md
+     .use(markdownItSub)
+     .use(markdownItSup)
+     .use(markdownItFootnote)
+diff --git a/test/index.js b/test/index.js
+index 47ffdb4..914bb93 100644
+--- a/test/index.js
++++ b/test/index.js
+@@ -38,6 +38,16 @@ test('injecting body into layout w/ custom element', function (t) {
+   t.end()
+ })
+ 
++test('markdown-it 15 compatibility: emoji, definition lists, bare emails', function (t) {
++  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sitedown-'))
++  const file = path.join(dir, 'compat.md')
++  fs.writeFileSync(file, ':smile: Term\n: definition\n\nParagraph line\nTerm\n: looks like def\n\nContact foo@bar.com today\n', enc)
++  const html = sitedown.mdToHtml(file)
++  fs.rmSync(dir, rimrafOpts)
++  t.equals(html, '<dl>\n<dt>😄 Term</dt>\n<dd>definition</dd>\n</dl>\n<p>Paragraph line\nTerm\n: looks like def</p>\n<p>Contact foo@bar.com today</p>\n', 'emoji, definition list and bare email render as in markdown-it 14')
++  t.end()
++})
++
+ test('rewrite markdown links', function (t) {
+   const file = path.join(__dirname, 'fixtures', 'md', 'rewrite.md')
+   const body = sitedown.rewriteLinks(sitedown.mdToHtml(file))

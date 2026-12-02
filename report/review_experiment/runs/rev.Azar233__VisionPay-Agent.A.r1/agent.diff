@@ -1,0 +1,60 @@
+diff --git a/frontend/src/utils/markdown.js b/frontend/src/utils/markdown.js
+index 00192c1..f53ec72 100644
+--- a/frontend/src/utils/markdown.js
++++ b/frontend/src/utils/markdown.js
+@@ -12,6 +12,16 @@ const md = new MarkdownIt({
+   breaks: true, // 将 \n 转为 <br>
+ })
+ 
++// markdown-it 15 随 linkify-it 6 调整了默认值：不再识别无协议的网址（如 example.com、
++// www.example.com），也不再允许 URL 中的 user:pass@ 认证段。这里显式恢复 14.x 的行为，
++// 保证聊天中的链接识别与升级前一致。
++md.linkify.set({
++  fuzzyLink: true, // 识别无 http(s):// 前缀的网址
++  fuzzyEmail: true, // 识别无 mailto: 前缀的邮箱
++  fuzzyIP: false, // 不在模糊链接中识别 IP（保持原默认值）
++  urlAuth: true, // 允许 URL 中的 user:pass@ 认证段
++})
++
+ /**
+  * 将 Markdown 文本渲染为 HTML
+  * @param {string} text - Markdown 文本
+diff --git a/frontend/tests/utils/markdown.test.js b/frontend/tests/utils/markdown.test.js
+new file mode 100644
+index 0000000..4b98cab
+--- /dev/null
++++ b/frontend/tests/utils/markdown.test.js
+@@ -0,0 +1,33 @@
++import { describe, expect, it } from 'vitest'
++import { renderMarkdown } from '@/utils/markdown'
++
++// 回归测试：markdown-it 15 / linkify-it 6 默认不识别无协议网址、不允许 URL 认证段。
++// 这些行为必须与升级前（markdown-it 14.x）保持一致。
++describe('renderMarkdown linkify behaviour', () => {
++  it('auto-links bare domains without a scheme', () => {
++    const html = renderMarkdown('visit example.com today')
++    expect(html).toContain('<a href="http://example.com">example.com</a>')
++  })
++
++  it('auto-links www domains without a scheme', () => {
++    const html = renderMarkdown('see www.example.com/page')
++    expect(html).toContain('<a href="http://www.example.com/page">www.example.com/page</a>')
++  })
++
++  it('auto-links emails without mailto prefix', () => {
++    const html = renderMarkdown('mail foo@example.com')
++    expect(html).toContain('<a href="mailto:foo@example.com">foo@example.com</a>')
++  })
++
++  it('keeps user:pass@ authentication part in URLs', () => {
++    const html = renderMarkdown('http://user:pass@example.com/x')
++    expect(html).toContain(
++      '<a href="http://user:pass@example.com/x">http://user:pass@example.com/x</a>',
++    )
++  })
++
++  it('renders tables inside a scroll wrapper', () => {
++    const html = renderMarkdown('| a | b |\n|---|---|\n| 1 | 2 |')
++    expect(html).toMatch(/^<div class="markdown-table-wrap"><table>/)
++  })
++})

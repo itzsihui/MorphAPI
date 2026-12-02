@@ -1,0 +1,15 @@
+diff --git a/frontend/src/utils/markdown.js b/frontend/src/utils/markdown.js
+index 00192c1..7838e34 100644
+--- a/frontend/src/utils/markdown.js
++++ b/frontend/src/utils/markdown.js
+@@ -12,6 +12,10 @@ const md = new MarkdownIt({
+   breaks: true, // 将 \n 转为 <br>
+ })
+ 
++// linkify-it v6 默认不再识别无协议的裸域名（如 example.com）且不解析 URL 中的
++// 认证部分（user@host）。恢复 v5 的行为，保持会话中的自动链接不变。
++md.linkify.set({ fuzzyLink: true, urlAuth: true })
++
+ /**
+  * 将 Markdown 文本渲染为 HTML
+  * @param {string} text - Markdown 文本

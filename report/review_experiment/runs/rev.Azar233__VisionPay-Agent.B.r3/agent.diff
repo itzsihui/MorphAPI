@@ -1,0 +1,50 @@
+diff --git a/frontend/src/utils/markdown.js b/frontend/src/utils/markdown.js
+index 00192c1..04eacb3 100644
+--- a/frontend/src/utils/markdown.js
++++ b/frontend/src/utils/markdown.js
+@@ -12,6 +12,10 @@ const md = new MarkdownIt({
+   breaks: true, // 将 \n 转为 <br>
+ })
+ 
++// linkify-it v6（markdown-it 15 起）默认关闭 fuzzyLink，不再把 "www.example.org"、
++// "google.com" 这类不带协议的域名转为链接。这里显式恢复 v5 的行为，保持自动链接不变。
++md.linkify.set({ fuzzyLink: true })
++
+ /**
+  * 将 Markdown 文本渲染为 HTML
+  * @param {string} text - Markdown 文本
+diff --git a/frontend/tests/utils/markdown.test.js b/frontend/tests/utils/markdown.test.js
+new file mode 100644
+index 0000000..16a64d4
+--- /dev/null
++++ b/frontend/tests/utils/markdown.test.js
+@@ -0,0 +1,29 @@
++import { describe, expect, it } from 'vitest'
++import { renderMarkdown } from '@/utils/markdown'
++
++describe('markdown rendering', () => {
++  it('auto-links bare domains without a scheme', () => {
++    expect(renderMarkdown('www.example.org')).toContain(
++      '<a href="http://www.example.org">www.example.org</a>',
++    )
++    expect(renderMarkdown('test google.com foo')).toContain(
++      '<a href="http://google.com">google.com</a>',
++    )
++    expect(renderMarkdown('test xn--n3h.net foo')).toContain('<a href="http://xn--n3h.net">')
++    expect(renderMarkdown('i.org[x[x][xx: htt://a.b://a')).toContain(
++      '<a href="http://i.org">i.org</a>',
++    )
++  })
++
++  it('still auto-links explicit URLs', () => {
++    expect(renderMarkdown('see https://example.com/path')).toContain(
++      '<a href="https://example.com/path">',
++    )
++  })
++
++  it('escapes raw HTML and wraps tables in a scroll container', () => {
++    expect(renderMarkdown('<b>x</b>')).toContain('&lt;b&gt;x&lt;/b&gt;')
++    const html = renderMarkdown('| a | b |\n| - | - |\n| 1 | 2 |')
++    expect(html).toContain('<div class="markdown-table-wrap"><table>')
++  })
++})

@@ -1,0 +1,21 @@
+I fixed the regression for four of the six differing outputs. The other two mailto cases still differ, and I left them alone on purpose.
+
+**What changed:** markdown-it 15 uses linkify-it v6, which turned off fuzzy links (bare domains like `google.com` or `www.example.org`) and the URL auth check by default. `frontend/src/utils/markdown.js` builds `MarkdownIt` with `linkify: true` and no linkify options, so it picked up those defaults. I added:
+
+```js
+md.linkify.set({ fuzzyLink: true, urlAuth: true })
+```
+
+I did not downgrade markdown-it. `urlAuth: true` is inferred from the release notes ("No auth part check by default" implies v5 had it on); it did not change any of the six test outputs.
+
+**Results on the six MorphAPI inputs (checked with a script outside the repo):**
+- `www.example.org`, `test google.com foo`, `test xn--n3h.net foo`, `i.org[x[x][xx: htt://a.b://a`: now match the 14.3.0 output exactly.
+- The two `<p><a href="mailto:…">` inputs: still differ. In 14.3.0 the auto-link started at `href="mailto:`, producing a link to `href=%22mailto:…`. In 15.0.3 the link starts at `mailto:` and the surrounding quotes are typographer curly quotes. This comes from the v6 change "Unicode punctuation terminates the link", and linkify-it v6 has no option to turn it off. I did not reproduce the old boundary, because it wraps `href="` into the link target. If you need byte-identical output there, that would need a custom linkify rule, and I'd recommend against it.
+
+**Tests:** I added `frontend/tests/utils/markdown.test.js` with four cases pinning the bare-domain outputs. The full suite passes (32 files, 95 tests), and the new file is prettier-clean.
+
+**Not changed, but worth knowing:**
+- The release notes also say `entities` v8 now requires semicolons for named entities. The MorphAPI diff showed no differences from that, so I didn't act on it.
+- The Dependabot commit only touched `frontend/package.json`. The lockfile already resolves markdown-it 15.0.3 and linkify-it 6.1.0, so I didn't touch it.
+
+The changes are uncommitted in the working tree: `frontend/src/utils/markdown.js` (modified) and `frontend/tests/utils/markdown.test.js` (new).

@@ -1,0 +1,28 @@
+I found two linkify behaviour changes from the upgrade, fixed them in `frontend/src/utils/markdown.js`, and left the upgrade itself at 15.0.3. Nothing is committed.
+
+**What changed and why**
+
+- **Bare domains stopped linking.** `visit example.com` rendered as plain text. linkify-it v6 turned off fuzzy links by default.
+- **`user@host` URLs were cut short.** `http://user@example.com/x` became a link to `http://user`. linkify-it v6 turned off the auth-part check by default.
+
+**The fix**
+
+I added one line after the markdown-it instance is created:
+
+```js
+md.linkify.set({ fuzzyLink: true, urlAuth: true })
+```
+
+This restores the 14.3.0 output for both cases. I compared 14.3.0 and 15.0.3 on the same inputs before and after the change. The project's `renderMarkdown` now produces the same links as before for bare domains and `user@host` URLs.
+
+**Differences I left alone**
+
+- **Trailing CJK full stop.** `中文https://example.com/中文。` used to put the `。` inside the link URL. Now it sits outside the link. This is the release notes' "Unicode punctuation terminates the link" change, and it is a fix. linkify-it has no option to bring back the old behaviour.
+- **Image alt text.** Inline code inside `![...]` used to be dropped from the alt text. It is now kept. This is the release notes' "Include inline code content in image alt text" fix. Alt text only shows when an image fails to load, so the user-visible impact is small.
+- **Backslash before a space in a link destination.** `[a](http://x.com/a\ "t")` used to render as broken text. It now renders as a link. This matches CommonMark and is the release notes' fix #1188.
+- **Other release-note items.** Entities, tables, reference definitions, and emoji stripping gave the same output on my sample inputs. Lowercase `<!doctype` is not affected because the project sets `html: false`.
+
+**Verification**
+
+- The frontend test suite passes: 31 files, 91 tests. No existing test covers the markdown rendering.
+- The comparison script and the `renderMarkdown` check are in a scratch directory outside the repo. They are not added to the project.

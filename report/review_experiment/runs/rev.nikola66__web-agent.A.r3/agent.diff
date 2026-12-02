@@ -1,0 +1,404 @@
+diff --git a/package-lock.json b/package-lock.json
+index 4c2012d..d8d2682 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -10,8 +10,8 @@
+       "dependencies": {
+         "@codesandbox/nodebox": "^0.1.9",
+         "@huggingface/transformers": "^3.8.1",
+-        "@mdit/plugin-katex": "^0.25.2",
+-        "@mdit/plugin-mark": "^0.23.2",
++        "@mdit/plugin-katex": "^1.2.1",
++        "@mdit/plugin-mark": "^2.2.0",
+         "@modelcontextprotocol/sdk": "^1.29.0",
+         "@xterm/addon-fit": "^0.10.0",
+         "@xterm/addon-unicode11": "^0.9.0",
+@@ -20,7 +20,7 @@
+         "dompurify": "^3.4.17",
+         "highlight.js": "^11.11.1",
+         "idb-keyval": "^6.2.1",
+-        "katex": "^0.17.0",
++        "katex": "^0.19.1",
+         "lucide-react": "^0.474.0",
+         "markdown-it": "^15.0.3",
+         "markdown-it-task-lists": "^2.1.1",
+@@ -34,7 +34,6 @@
+       "devDependencies": {
+         "@playwright/test": "^1.59.1",
+         "@tailwindcss/vite": "^4.1.7",
+-        "@types/markdown-it": "^14.1.2",
+         "@types/node": "^25.6.0",
+         "@types/react": "^19.1.2",
+         "@types/react-dom": "^19.1.2",
+@@ -1620,18 +1619,15 @@
+       }
+     },
+     "node_modules/@mdit/helper": {
+-      "version": "0.23.2",
+-      "resolved": "https://registry.npmjs.org/@mdit/helper/-/helper-0.23.2.tgz",
+-      "integrity": "sha512-w4oja7kZYnkSiodfn4Neg1gmlIkvQtmCBJTLvLFOaET7xt8KomDNPQeumpGobQ9dWkXFqBKHlxjTYgroPH+CvA==",
++      "version": "1.2.1",
++      "resolved": "https://registry.npmjs.org/@mdit/helper/-/helper-1.2.1.tgz",
++      "integrity": "sha512-OS++ECXryTqYD3IQFngmYI5Eag8ZftewAmsFnZ8EqBV+YpoTNVFubb9fFgQDkxdNdDT/oh5wtEzcj1Tu1/BLSQ==",
+       "license": "MIT",
+-      "dependencies": {
+-        "@types/markdown-it": "^14.1.2"
+-      },
+       "engines": {
+-        "node": ">= 20"
++        "node": ">=22"
+       },
+       "peerDependencies": {
+-        "markdown-it": "^14.1.0"
++        "markdown-it": "^15.0.3"
+       },
+       "peerDependenciesMeta": {
+         "markdown-it": {
+@@ -1640,19 +1636,18 @@
+       }
+     },
+     "node_modules/@mdit/plugin-inline-rule": {
+-      "version": "0.23.2",
+-      "resolved": "https://registry.npmjs.org/@mdit/plugin-inline-rule/-/plugin-inline-rule-0.23.2.tgz",
+-      "integrity": "sha512-+w8ORGQ08zgY61Vz/9xHKwpMitCV7pdI80MOq03tlZQRUANUQRaM3mnA6/B51bzubJvnB8NPQdRAJ2Mwt6ZILg==",
++      "version": "2.2.5",
++      "resolved": "https://registry.npmjs.org/@mdit/plugin-inline-rule/-/plugin-inline-rule-2.2.5.tgz",
++      "integrity": "sha512-O8PTqbGb6f06KcUkIqkTKyaEjVn0WpWgWavKcsnubgPXIJXKDZTlAza0JQ2J4DKqow2yzvVdtVQYYEtbHFQuhg==",
+       "license": "MIT",
+       "dependencies": {
+-        "@mdit/helper": "0.23.2",
+-        "@types/markdown-it": "^14.1.2"
++        "@mdit/helper": "^1.2.1"
+       },
+       "engines": {
+-        "node": ">= 20"
++        "node": ">=22"
+       },
+       "peerDependencies": {
+-        "markdown-it": "^14.1.0"
++        "markdown-it": "^15.0.3"
+       },
+       "peerDependenciesMeta": {
+         "markdown-it": {
+@@ -1661,21 +1656,19 @@
+       }
+     },
+     "node_modules/@mdit/plugin-katex": {
+-      "version": "0.25.2",
+-      "resolved": "https://registry.npmjs.org/@mdit/plugin-katex/-/plugin-katex-0.25.2.tgz",
+-      "integrity": "sha512-r7nKvngZP2XXVGsYIXZt4UNxhTAxwSbLSXQtW445nJGhcp0ZrWmdPoz3AFZAX5x51inARab/lnZhD3uq01V5Yg==",
++      "version": "1.2.1",
++      "resolved": "https://registry.npmjs.org/@mdit/plugin-katex/-/plugin-katex-1.2.1.tgz",
++      "integrity": "sha512-cwf5q2O3AMrCo4nzhkb4bhNhIVmuQxtPa1uK4eheykOjwoJf5WtkjvbAeFp/0BGCGeqh+NnbLTe8fwqGovMn7A==",
+       "license": "MIT",
+       "dependencies": {
+-        "@mdit/helper": "0.23.2",
+-        "@mdit/plugin-tex": "0.24.2",
+-        "@types/markdown-it": "^14.1.2",
+-        "katex": "^0.16.44"
++        "@mdit/plugin-tex": "1.3.0",
++        "katex": "^0.19.1"
+       },
+       "engines": {
+-        "node": ">= 20"
++        "node": ">=22"
+       },
+       "peerDependencies": {
+-        "markdown-it": "^14.1.0"
++        "markdown-it": "^15.0.3"
+       },
+       "peerDependenciesMeta": {
+         "markdown-it": {
+@@ -1683,45 +1676,20 @@
+         }
+       }
+     },
+-    "node_modules/@mdit/plugin-katex/node_modules/commander": {
+-      "version": "8.3.0",
+-      "resolved": "https://registry.npmjs.org/commander/-/commander-8.3.0.tgz",
+-      "integrity": "sha512-OkTL9umf+He2DZkUq8f8J9of7yL6RJKI24dVITBmNfZBmri9zYZQrKkuXiKhyfPSu8tUhnVBB1iKXevvnlR4Ww==",
+-      "license": "MIT",
+-      "engines": {
+-        "node": ">= 12"
+-      }
+-    },
+-    "node_modules/@mdit/plugin-katex/node_modules/katex": {
+-      "version": "0.16.47",
+-      "resolved": "https://registry.npmjs.org/katex/-/katex-0.16.47.tgz",
+-      "integrity": "sha512-Eeo8Ys1doU1z+x8AZsPpQu+p/QcZBI5PeOo7QGQdy2x2m0MU/hYagBbGOmXwr5KVbEfVuWv9LpnQWeehogurjg==",
+-      "funding": [
+-        "https://opencollective.com/katex",
+-        "https://github.com/sponsors/katex"
+-      ],
+-      "license": "MIT",
+-      "dependencies": {
+-        "commander": "^8.3.0"
+-      },
+-      "bin": {
+-        "katex": "cli.js"
+-      }
+-    },
+     "node_modules/@mdit/plugin-mark": {
+-      "version": "0.23.2",
+-      "resolved": "https://registry.npmjs.org/@mdit/plugin-mark/-/plugin-mark-0.23.2.tgz",
+-      "integrity": "sha512-j/icOo3K55IkO2TbK26PpumNFzJ1+iSNGc4r29E1iamO8pA6iouVLdzawTAwQ4uQPrQW//JovgoUjWycnoBGKQ==",
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/@mdit/plugin-mark/-/plugin-mark-2.2.0.tgz",
++      "integrity": "sha512-c9W5B7I1B+2GbZ54D0s92Zd+WpLA3j1o9J2cmQgFXit56zlCtafsoBiX+vouF+UgBMP2xI7g7uh9KwK3HT5hOg==",
+       "license": "MIT",
+       "dependencies": {
+-        "@mdit/plugin-inline-rule": "0.23.2",
+-        "@types/markdown-it": "^14.1.2"
++        "@mdit/helper": "^1.2.1",
++        "@mdit/plugin-inline-rule": "2.2.5"
+       },
+       "engines": {
+-        "node": ">= 20"
++        "node": ">=22"
+       },
+       "peerDependencies": {
+-        "markdown-it": "^14.1.0"
++        "markdown-it": "^15.0.3"
+       },
+       "peerDependenciesMeta": {
+         "markdown-it": {
+@@ -1730,18 +1698,18 @@
+       }
+     },
+     "node_modules/@mdit/plugin-tex": {
+-      "version": "0.24.2",
+-      "resolved": "https://registry.npmjs.org/@mdit/plugin-tex/-/plugin-tex-0.24.2.tgz",
+-      "integrity": "sha512-nVKIJHQJHvgDByKMpCgFT6gdeEZUyzZby24BjCjxP2N10bkgK8IEwZIBu7G5n5WBw2D0kmFD4Top+YA2mjeiQQ==",
++      "version": "1.3.0",
++      "resolved": "https://registry.npmjs.org/@mdit/plugin-tex/-/plugin-tex-1.3.0.tgz",
++      "integrity": "sha512-M/m0WQkdF4Kl7Ld5hxn6h5t3hSycMgQpgePjh4FCFcJz2Guowly9dW2kRjYly1H97XAun9gA96UpQum7ncAw4w==",
+       "license": "MIT",
+       "dependencies": {
+-        "@types/markdown-it": "^14.1.2"
++        "@mdit/helper": "^1.2.1"
+       },
+       "engines": {
+-        "node": ">= 20"
++        "node": ">=22"
+       },
+       "peerDependencies": {
+-        "markdown-it": "^14.1.0"
++        "markdown-it": "^15.0.3"
+       },
+       "peerDependenciesMeta": {
+         "markdown-it": {
+@@ -2881,28 +2849,6 @@
+       "integrity": "sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg==",
+       "license": "MIT"
+     },
+-    "node_modules/@types/linkify-it": {
+-      "version": "5.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/linkify-it/-/linkify-it-5.0.0.tgz",
+-      "integrity": "sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==",
+-      "license": "MIT"
+-    },
+-    "node_modules/@types/markdown-it": {
+-      "version": "14.1.2",
+-      "resolved": "https://registry.npmjs.org/@types/markdown-it/-/markdown-it-14.1.2.tgz",
+-      "integrity": "sha512-promo4eFwuiW+TfGxhi+0x3czqTYJkG8qB17ZUJiVF10Xm7NLVRSLUsfRTU/6h1e24VvRnXCx+hG7li58lkzog==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "@types/linkify-it": "^5",
+-        "@types/mdurl": "^2"
+-      }
+-    },
+-    "node_modules/@types/mdurl": {
+-      "version": "2.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/mdurl/-/mdurl-2.0.0.tgz",
+-      "integrity": "sha512-RGdgjQUZba5p6QEFAVx2OGb8rQDL/cPRG7GiedRzMcJ1tYnUANBncjbSB1NRGwbvjcPeikRABz2nshyPk1bhWg==",
+-      "license": "MIT"
+-    },
+     "node_modules/@types/node": {
+       "version": "25.6.0",
+       "resolved": "https://registry.npmjs.org/@types/node/-/node-25.6.0.tgz",
+@@ -2916,7 +2862,7 @@
+       "version": "19.2.14",
+       "resolved": "https://registry.npmjs.org/@types/react/-/react-19.2.14.tgz",
+       "integrity": "sha512-ilcTH/UniCkMdtexkoCN0bI7pMcJDvmQFPvuPvmEaYA/NSfFTAgdUSLAoVjaRJm7+6PvcM+q1zYOwS4wTYMF9w==",
+-      "dev": true,
++      "devOptional": true,
+       "license": "MIT",
+       "dependencies": {
+         "csstype": "^3.2.2"
+@@ -3566,7 +3512,7 @@
+       "version": "3.2.3",
+       "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.3.tgz",
+       "integrity": "sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==",
+-      "dev": true,
++      "devOptional": true,
+       "license": "MIT"
+     },
+     "node_modules/cytoscape": {
+@@ -5328,28 +5274,28 @@
+       }
+     },
+     "node_modules/katex": {
+-      "version": "0.17.0",
+-      "resolved": "https://registry.npmjs.org/katex/-/katex-0.17.0.tgz",
+-      "integrity": "sha512-Vdw0ATsQ9V+LuegM/BTwQqV/6cTl5lbGcIrU+BCgLxyf6bo38ybOr372tuSIxir3CN720flu1meYR6XzNMwQnw==",
++      "version": "0.19.1",
++      "resolved": "https://registry.npmjs.org/katex/-/katex-0.19.1.tgz",
++      "integrity": "sha512-jG8uKntjSEcm2EpQOh0XturpPuuC9r3Sq5HLHdsFdWZT27E672SF19QEi+of0/YeOy15lDgRhKvr5614uRrEfA==",
+       "funding": [
+         "https://opencollective.com/katex",
+         "https://github.com/sponsors/katex"
+       ],
+       "license": "MIT",
+       "dependencies": {
+-        "commander": "^8.3.0"
++        "commander": "^15.0.0"
+       },
+       "bin": {
+         "katex": "cli.js"
+       }
+     },
+     "node_modules/katex/node_modules/commander": {
+-      "version": "8.3.0",
+-      "resolved": "https://registry.npmjs.org/commander/-/commander-8.3.0.tgz",
+-      "integrity": "sha512-OkTL9umf+He2DZkUq8f8J9of7yL6RJKI24dVITBmNfZBmri9zYZQrKkuXiKhyfPSu8tUhnVBB1iKXevvnlR4Ww==",
++      "version": "15.1.0",
++      "resolved": "https://registry.npmjs.org/commander/-/commander-15.1.0.tgz",
++      "integrity": "sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==",
+       "license": "MIT",
+       "engines": {
+-        "node": ">= 12"
++        "node": ">=22.12.0"
+       }
+     },
+     "node_modules/khroma": {
+diff --git a/package.json b/package.json
+index 986b502..a0aaa2c 100644
+--- a/package.json
++++ b/package.json
+@@ -27,8 +27,8 @@
+   "dependencies": {
+     "@codesandbox/nodebox": "^0.1.9",
+     "@huggingface/transformers": "^3.8.1",
+-    "@mdit/plugin-katex": "^0.25.2",
+-    "@mdit/plugin-mark": "^0.23.2",
++    "@mdit/plugin-katex": "^1.2.1",
++    "@mdit/plugin-mark": "^2.2.0",
+     "@modelcontextprotocol/sdk": "^1.29.0",
+     "@xterm/addon-fit": "^0.10.0",
+     "@xterm/addon-unicode11": "^0.9.0",
+@@ -37,7 +37,7 @@
+     "dompurify": "^3.4.17",
+     "highlight.js": "^11.11.1",
+     "idb-keyval": "^6.2.1",
+-    "katex": "^0.17.0",
++    "katex": "^0.19.1",
+     "lucide-react": "^0.474.0",
+     "markdown-it": "^15.0.3",
+     "markdown-it-task-lists": "^2.1.1",
+@@ -51,7 +51,6 @@
+   "devDependencies": {
+     "@playwright/test": "^1.59.1",
+     "@tailwindcss/vite": "^4.1.7",
+-    "@types/markdown-it": "^14.1.2",
+     "@types/node": "^25.6.0",
+     "@types/react": "^19.1.2",
+     "@types/react-dom": "^19.1.2",
+diff --git a/src/ui/components/artifact-preview/markdown-render.ts b/src/ui/components/artifact-preview/markdown-render.ts
+index 156e14a..6a9f397 100644
+--- a/src/ui/components/artifact-preview/markdown-render.ts
++++ b/src/ui/components/artifact-preview/markdown-render.ts
+@@ -1,4 +1,4 @@
+-import MarkdownIt from "markdown-it";
++import MarkdownIt, { type MarkdownIt as Md } from "markdown-it";
+ import DOMPurify from "dompurify";
+ import { katex } from "@mdit/plugin-katex";
+ import { mark as markPlugin } from "@mdit/plugin-mark";
+@@ -143,7 +143,7 @@ function findBlockquoteAlert(tokens: MdToken[], openIdx: number): { type: AlertT
+   return null;
+ }
+ 
+-function strikethroughPlugin(md: MarkdownIt) {
++function strikethroughPlugin(md: Md) {
+   md.inline.ruler.before("emphasis", "strikethrough", (state, silent) => {
+     const max = state.posMax;
+     if (state.src.charCodeAt(state.pos) !== 0x7e /* ~ */) return false;
+@@ -193,7 +193,7 @@ function stripAlertInline(inline: MdToken & { children?: MdToken[] }) {
+   return true;
+ }
+ 
+-function githubAlertsPlugin(md: MarkdownIt) {
++function githubAlertsPlugin(md: Md) {
+   md.core.ruler.push("github_alerts_children", (state) => {
+     const tokens = state.tokens as Array<MdToken & { children?: MdToken[]; meta?: { alertType?: AlertType } }>;
+     for (let i = 0; i < tokens.length; i++) {
+@@ -244,7 +244,7 @@ function githubAlertsPlugin(md: MarkdownIt) {
+   };
+ }
+ 
+-function headingAnchorsPlugin(md: MarkdownIt) {
++function headingAnchorsPlugin(md: Md) {
+   const defaultHeadingOpen =
+     md.renderer.rules.heading_open ??
+     ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+@@ -260,7 +260,7 @@ function headingAnchorsPlugin(md: MarkdownIt) {
+   };
+ }
+ 
+-function tableScrollPlugin(md: MarkdownIt) {
++function tableScrollPlugin(md: Md) {
+   const defaultTableOpen =
+     md.renderer.rules.table_open ??
+     ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+@@ -274,14 +274,14 @@ function tableScrollPlugin(md: MarkdownIt) {
+     `${defaultTableClose(tokens, idx, options, env, self)}</div>`;
+ }
+ 
+-function externalLinksPlugin(md: MarkdownIt) {
++function externalLinksPlugin(md: Md) {
+   const defaultLinkOpen =
+     md.renderer.rules.link_open ??
+     ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+ 
+   md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+     const token = tokens[idx];
+-    const href = token.attrGet("href") ?? "";
++    const href = String(token.attrGet("href") ?? "");
+     if (/^https?:\/\//i.test(href)) {
+       token.attrSet("target", "_blank");
+       token.attrSet("rel", "noopener noreferrer");
+@@ -301,6 +301,8 @@ const md = new MarkdownIt({ html: false, linkify: true, breaks: true, typographe
+   .use(externalLinksPlugin);
+ 
+ md.enable(["table"]);
++// linkify-it 6 dropped fuzzy bare-domain links and URL auth parsing by default.
++md.linkify.set({ fuzzyLink: true, urlAuth: true });
+ 
+ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+   const token = tokens[idx];
+diff --git a/src/vite-env.d.ts b/src/vite-env.d.ts
+index e61022b..522c2fd 100644
+--- a/src/vite-env.d.ts
++++ b/src/vite-env.d.ts
+@@ -43,7 +43,7 @@ declare module "sql.js/dist/sql-wasm.js" {
+ }
+ 
+ declare module "markdown-it-task-lists" {
+-  import type MarkdownIt from "markdown-it";
++  import type { MarkdownIt } from "markdown-it";
+   export default function taskLists(
+     md: MarkdownIt,
+     options?: { enabled?: boolean; label?: boolean; labelAfter?: boolean },
+diff --git a/tests/markdown-render.test.ts b/tests/markdown-render.test.ts
+index 79c1cd3..9baebad 100644
+--- a/tests/markdown-render.test.ts
++++ b/tests/markdown-render.test.ts
+@@ -49,3 +49,9 @@ test("renderArtifactMarkdown adds heading anchors", () => {
+   assert.match(html, /id="my-section"/);
+   assert.match(html, /md-heading-anchor/);
+ });
++
++test("renderArtifactMarkdown linkifies bare domains and URLs with userinfo", () => {
++  const html = renderArtifactMarkdown("see example.com and http://user:pass@example.org/x");
++  assert.match(html, /<a href="http:\/\/example\.com"/);
++  assert.match(html, /<a href="http:\/\/user:pass@example\.org\/x"/);
++});

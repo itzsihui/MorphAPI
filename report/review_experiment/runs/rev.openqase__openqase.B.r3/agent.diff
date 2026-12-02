@@ -1,0 +1,120 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4adce89..d32c9a7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
+ - **Security regression tests for the A1 findings** now assert against the baseline's effective grants and policies instead of the archived migration files.
+ 
+ ### Fixed
++- **Bare-domain links in markdown content**: the markdown-it 15 upgrade (linkify-it 6) stopped turning bare domains such as `google.com` and `www.example.org` into links. Rendering now uses fuzzy linkify again, so those links are restored and punycode domains such as `xn--n3h.net` stay intact.
+ - **Admin editors show the real save error**: all nine content editors now return the same result as case studies, so an editor sees the actual reason a save, publish or unpublish failed (or a warning when links were not updated) instead of a generic error. A new item keeps its id when links fail, so retrying no longer hits a slug collision (#261).
+ - **Saving an algorithm deleted its persona links**: the algorithm editor loaded an empty persona list, so every save removed all `persona_algorithm_relations` rows for that algorithm. It now loads the existing links. Found by the new admin smoke test (#264).
+ - **Database errors on detail pages no longer cached as 404s**: a failed query in the single-item and paged CMS fetchers now follows the same policy as the build (#256), instead of being treated as "not found" or an empty list that ISR could cache for 24 hours. In production it throws, so the previous page keeps being served; elsewhere it is reported to Sentry. Admin API routes now return a 500 on a database error instead of a 404 (#260).
+diff --git a/package-lock.json b/package-lock.json
+index 7d7de46..f7aa63a 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -4962,28 +4962,6 @@
+       "dev": true,
+       "license": "MIT"
+     },
+-    "node_modules/@types/linkify-it": {
+-      "version": "5.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/linkify-it/-/linkify-it-5.0.0.tgz",
+-      "integrity": "sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==",
+-      "license": "MIT"
+-    },
+-    "node_modules/@types/markdown-it": {
+-      "version": "14.1.2",
+-      "resolved": "https://registry.npmjs.org/@types/markdown-it/-/markdown-it-14.1.2.tgz",
+-      "integrity": "sha512-promo4eFwuiW+TfGxhi+0x3czqTYJkG8qB17ZUJiVF10Xm7NLVRSLUsfRTU/6h1e24VvRnXCx+hG7li58lkzog==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "@types/linkify-it": "^5",
+-        "@types/mdurl": "^2"
+-      }
+-    },
+-    "node_modules/@types/mdurl": {
+-      "version": "2.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/mdurl/-/mdurl-2.0.0.tgz",
+-      "integrity": "sha512-RGdgjQUZba5p6QEFAVx2OGb8rQDL/cPRG7GiedRzMcJ1tYnUANBncjbSB1NRGwbvjcPeikRABz2nshyPk1bhWg==",
+-      "license": "MIT"
+-    },
+     "node_modules/@types/node": {
+       "version": "25.9.2",
+       "resolved": "https://registry.npmjs.org/@types/node/-/node-25.9.2.tgz",
+diff --git a/package.json b/package.json
+index 52fda9a..6af4d10 100644
+--- a/package.json
++++ b/package.json
+@@ -51,7 +51,6 @@
+     "@supabase/ssr": "^0.12.0",
+     "@supabase/supabase-js": "^2.108.0",
+     "@tanstack/react-table": "^8.21.3",
+-    "@types/markdown-it": "^14.1.2",
+     "@upstash/redis": "^1.38.0",
+     "@vercel/analytics": "^1.6.1",
+     "@vercel/speed-insights": "^1.3.1",
+diff --git a/src/lib/markdown-server.test.ts b/src/lib/markdown-server.test.ts
+index de201d6..ddc22ce 100644
+--- a/src/lib/markdown-server.test.ts
++++ b/src/lib/markdown-server.test.ts
+@@ -87,6 +87,30 @@ describe('processMarkdown', () => {
+     expect(result).toContain('<a href="https://example.com"')
+   })
+ 
++  it('autolinks bare domains without a scheme', async () => {
++    const { processMarkdown } = await getModule()
++    expect(processMarkdown('test google.com foo')).toBe(
++      '<p>test <a href="http://google.com">google.com</a> foo</p>\n'
++    )
++    expect(processMarkdown('www.example.org')).toBe(
++      '<p><a href="http://www.example.org">www.example.org</a></p>\n'
++    )
++  })
++
++  it('autolinks bare domains inside brackets', async () => {
++    const { processMarkdown } = await getModule()
++    expect(processMarkdown('i.org[x[x][xx: htt://a.b://a')).toBe(
++      '<p><a href="http://i.org">i.org</a>[x[x][xx: htt://a.b://a</p>\n'
++    )
++  })
++
++  it('keeps punycode domains intact in autolinks', async () => {
++    const { processMarkdown } = await getModule()
++    expect(processMarkdown('test xn--n3h.net foo')).toBe(
++      '<p>test <a href="http://xn--n3h.net">\u2603.net</a> foo</p>\n'
++    )
++  })
++
+   it('renders headers', async () => {
+     const { processMarkdown } = await getModule()
+     const result = processMarkdown('# Title\n\n## Subtitle')
+diff --git a/src/lib/markdown-server.ts b/src/lib/markdown-server.ts
+index 10c7927..4229859 100644
+--- a/src/lib/markdown-server.ts
++++ b/src/lib/markdown-server.ts
+@@ -1,9 +1,9 @@
+ import { cache } from 'react';
+-import MarkdownIt from 'markdown-it';
++import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
+ import DOMPurify from 'isomorphic-dompurify';
+ 
+ // Create a singleton instance of MarkdownIt with the same configuration used across all pages
+-let mdInstance: MarkdownIt | null = null;
++let mdInstance: MarkdownItInstance | null = null;
+ 
+ function getMarkdownInstance() {
+   if (!mdInstance) {
+@@ -14,6 +14,11 @@ function getMarkdownInstance() {
+       breaks: true
+     });
+ 
++    // linkify-it v6 (markdown-it 15) no longer autolinks bare domains such as
++    // "google.com" or "www.example.org" unless fuzzy links are enabled.
++    // Restore the linkify behaviour the content was written against.
++    mdInstance.linkify.set({ fuzzyLink: true });
++
+     // Customize renderer to improve table formatting
+     const defaultTableOpen = mdInstance.renderer.rules.table_open || function(tokens, idx, options, env, self) {
+       return self.renderToken(tokens, idx, options);

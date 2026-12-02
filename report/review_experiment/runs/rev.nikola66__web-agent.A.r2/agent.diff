@@ -1,0 +1,112 @@
+diff --git a/package-lock.json b/package-lock.json
+index 4c2012d..af186bb 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -34,7 +34,6 @@
+       "devDependencies": {
+         "@playwright/test": "^1.59.1",
+         "@tailwindcss/vite": "^4.1.7",
+-        "@types/markdown-it": "^14.1.2",
+         "@types/node": "^25.6.0",
+         "@types/react": "^19.1.2",
+         "@types/react-dom": "^19.1.2",
+diff --git a/package.json b/package.json
+index 986b502..31c61e2 100644
+--- a/package.json
++++ b/package.json
+@@ -51,7 +51,6 @@
+   "devDependencies": {
+     "@playwright/test": "^1.59.1",
+     "@tailwindcss/vite": "^4.1.7",
+-    "@types/markdown-it": "^14.1.2",
+     "@types/node": "^25.6.0",
+     "@types/react": "^19.1.2",
+     "@types/react-dom": "^19.1.2",
+diff --git a/src/ui/components/artifact-preview/markdown-render.ts b/src/ui/components/artifact-preview/markdown-render.ts
+index 156e14a..376066c 100644
+--- a/src/ui/components/artifact-preview/markdown-render.ts
++++ b/src/ui/components/artifact-preview/markdown-render.ts
+@@ -1,4 +1,4 @@
+-import MarkdownIt from "markdown-it";
++import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from "markdown-it";
+ import DOMPurify from "dompurify";
+ import { katex } from "@mdit/plugin-katex";
+ import { mark as markPlugin } from "@mdit/plugin-mark";
+@@ -143,7 +143,7 @@ function findBlockquoteAlert(tokens: MdToken[], openIdx: number): { type: AlertT
+   return null;
+ }
+ 
+-function strikethroughPlugin(md: MarkdownIt) {
++function strikethroughPlugin(md: MarkdownItInstance) {
+   md.inline.ruler.before("emphasis", "strikethrough", (state, silent) => {
+     const max = state.posMax;
+     if (state.src.charCodeAt(state.pos) !== 0x7e /* ~ */) return false;
+@@ -193,7 +193,7 @@ function stripAlertInline(inline: MdToken & { children?: MdToken[] }) {
+   return true;
+ }
+ 
+-function githubAlertsPlugin(md: MarkdownIt) {
++function githubAlertsPlugin(md: MarkdownItInstance) {
+   md.core.ruler.push("github_alerts_children", (state) => {
+     const tokens = state.tokens as Array<MdToken & { children?: MdToken[]; meta?: { alertType?: AlertType } }>;
+     for (let i = 0; i < tokens.length; i++) {
+@@ -244,7 +244,7 @@ function githubAlertsPlugin(md: MarkdownIt) {
+   };
+ }
+ 
+-function headingAnchorsPlugin(md: MarkdownIt) {
++function headingAnchorsPlugin(md: MarkdownItInstance) {
+   const defaultHeadingOpen =
+     md.renderer.rules.heading_open ??
+     ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+@@ -260,7 +260,7 @@ function headingAnchorsPlugin(md: MarkdownIt) {
+   };
+ }
+ 
+-function tableScrollPlugin(md: MarkdownIt) {
++function tableScrollPlugin(md: MarkdownItInstance) {
+   const defaultTableOpen =
+     md.renderer.rules.table_open ??
+     ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+@@ -274,14 +274,14 @@ function tableScrollPlugin(md: MarkdownIt) {
+     `${defaultTableClose(tokens, idx, options, env, self)}</div>`;
+ }
+ 
+-function externalLinksPlugin(md: MarkdownIt) {
++function externalLinksPlugin(md: MarkdownItInstance) {
+   const defaultLinkOpen =
+     md.renderer.rules.link_open ??
+     ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+ 
+   md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+     const token = tokens[idx];
+-    const href = token.attrGet("href") ?? "";
++    const href = String(token.attrGet("href") ?? "");
+     if (/^https?:\/\//i.test(href)) {
+       token.attrSet("target", "_blank");
+       token.attrSet("rel", "noopener noreferrer");
+@@ -290,8 +290,9 @@ function externalLinksPlugin(md: MarkdownIt) {
+   };
+ }
+ 
+-const md = new MarkdownIt({ html: false, linkify: true, breaks: true, typographer: true })
+-  .use(katex, { delimiters: "dollars", throwOnError: false })
++const md = new MarkdownIt({ html: false, linkify: true, breaks: true, typographer: true });
++md.linkify.set({ fuzzyLink: true });
++md.use(katex, { delimiters: "dollars", throwOnError: false })
+   .use(markPlugin)
+   .use(taskLists, { enabled: true, label: true, labelAfter: true })
+   .use(strikethroughPlugin)
+diff --git a/src/vite-env.d.ts b/src/vite-env.d.ts
+index e61022b..522c2fd 100644
+--- a/src/vite-env.d.ts
++++ b/src/vite-env.d.ts
+@@ -43,7 +43,7 @@ declare module "sql.js/dist/sql-wasm.js" {
+ }
+ 
+ declare module "markdown-it-task-lists" {
+-  import type MarkdownIt from "markdown-it";
++  import type { MarkdownIt } from "markdown-it";
+   export default function taskLists(
+     md: MarkdownIt,
+     options?: { enabled?: boolean; label?: boolean; labelAfter?: boolean },

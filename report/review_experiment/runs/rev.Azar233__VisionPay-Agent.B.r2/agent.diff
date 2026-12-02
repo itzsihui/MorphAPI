@@ -1,0 +1,15 @@
+diff --git a/frontend/src/utils/markdown.js b/frontend/src/utils/markdown.js
+index 00192c1..be24818 100644
+--- a/frontend/src/utils/markdown.js
++++ b/frontend/src/utils/markdown.js
+@@ -12,6 +12,10 @@ const md = new MarkdownIt({
+   breaks: true, // 将 \n 转为 <br>
+ })
+ 
++// markdown-it 15 随 linkify-it 6 默认关闭 fuzzy 链接（无协议的 www.example.com、
++// google.com、IDN 域名等）。保留 14.x 的识别行为，避免历史会话中的链接消失。
++md.linkify.set({ fuzzyLink: true })
++
+ /**
+  * 将 Markdown 文本渲染为 HTML
+  * @param {string} text - Markdown 文本

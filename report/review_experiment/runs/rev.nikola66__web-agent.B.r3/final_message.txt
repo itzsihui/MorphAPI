@@ -1,0 +1,26 @@
+I restored the project's autolinking so `www.` and bare-domain URLs link again, and fixed two type errors the upgrade introduced. The changes are uncommitted. One mailto difference remains, and I left it on purpose.
+
+**What changed in markdown-it 15**
+
+The project calls `new MarkdownIt({ linkify: true, ... })`, so it depends on linkify-it. markdown-it 15 pulls in linkify-it 6, which turns off `fuzzyLink` by default. That single default caused four of the six MorphAPI diffs (`www.example.org`, `i.org[...`, `google.com`, `xn--n3h.net`). Those URLs stopped being linked in artifact previews.
+
+**Fixes** (in `src/ui/components/artifact-preview/markdown-render.ts`)
+
+- `md.linkify.set({ fuzzyLink: true })`, with a one-line comment saying why. I checked this against the 15.0.3 output: it matches the 14.1.1 output for those four inputs exactly, including the IDN case (`☃.net`).
+- Type fixes so `tsc` passes. markdown-it 15 ships its own types and exports the instance type only as a named type. I added `type MarkdownIt = InstanceType<typeof MarkdownIt>;`, so the existing annotations stay as they are. `attrGet` is now typed `string | number | null`, so the href is wrapped in `String(...)`.
+- A regression test in `tests/markdown-render.test.ts` for bare-domain autolinking. It fails without the fix and passes with it.
+
+**Not restored: the mailto case**
+
+The two `<a href="mailto:...">` inputs now render the inner `href` as curly-quoted text, instead of the broken link that 14.1.1 produced. This comes from the release's "Unicode punctuation terminates the link" change. linkify-it 6 has no option to turn it off. Restoring 14.1.1's output would mean writing a custom linkify rule, which goes against the repo's "write less code" rule. The new output is also more correct, so I left it and recommend accepting it.
+
+**Not done: removing `@types/markdown-it`**
+
+The release notes say to remove it, but npm's resolver rejects the uninstall. The `@mdit/*` plugins (0.23.x) still declare `markdown-it@^14` as an optional peer and depend on `@types/markdown-it@^14`. Removing the root devDependency needs those plugins upgraded first. The package is still installed transitively. It doesn't affect type checking, because markdown-it's own types take precedence.
+
+**Verification**
+
+- `npx tsc -b --noEmit`: clean.
+- `npm test`: 1072 tests, 1071 pass, 0 fail, 1 skipped.
+- `npm run build`: succeeds. I built the parent commit with its own lockfile for comparison. The `markdown` chunk is 723 kB now versus 727 kB before, and the set of oversized chunks is the same.
+- I did not run `npm run dev` or smoke the preview panel in a browser. The rendering was checked through the test suite and direct calls to `renderArtifactMarkdown`.

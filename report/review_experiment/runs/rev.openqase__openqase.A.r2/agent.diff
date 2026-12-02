@@ -1,0 +1,132 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4adce89..989c9e5 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
+ - **Draft preview for every content type**: Quantum hardware, software, companies and partner company pages now render drafts in preview mode, and every admin editor has a Preview button (previously only case studies).
+ 
+ ### Changed
++- **markdown-it 15**: upgraded `markdown-it` to 15.0.3 and removed the stale `@types/markdown-it` (15 ships its own typings). Its linkify update changed the default link detection, so the renderer explicitly keeps the previous behaviour: bare domains (`example.com`), `www.` hosts and bare `foo@bar.com` emails are still auto-linked, and URLs containing user info are linked in full. Image alt text now includes inline code content, which 15 fixed.
+ - **`develop` branch retired**: every PR now targets `main` directly; CI no longer triggers on `develop`.
+ - **Integration tests run in CI**: the `db` job now starts a local Supabase (database, API, PostgREST, auth), seeds it and runs `npm run test:integration`, including a new check that anonymous users cannot call the soft-delete/recover functions. The integration setup no longer reads `.env.local` and refuses any non-local database URL, so it can never touch the shared dev project (#263).
+ - **Relationship architecture doc rewritten**: `docs/api-relationships-architecture.md` now describes the current registry, the two relationship-fetching patterns, draft/deleted filtering and the API routes that actually exist (down from 439 to 131 lines). Removed the unused `src/cms/parse-form-data.ts` and `getContentTypeByTableName`, and corrected the `published_at` comment in `publishContent` (#267).
+diff --git a/package-lock.json b/package-lock.json
+index 7d7de46..db8e2d8 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -27,7 +27,6 @@
+         "@supabase/ssr": "^0.12.0",
+         "@supabase/supabase-js": "^2.108.0",
+         "@tanstack/react-table": "^8.21.3",
+-        "@types/markdown-it": "^14.1.2",
+         "@upstash/redis": "^1.38.0",
+         "@vercel/analytics": "^1.6.1",
+         "@vercel/speed-insights": "^1.3.1",
+@@ -4962,28 +4961,6 @@
+       "dev": true,
+       "license": "MIT"
+     },
+-    "node_modules/@types/linkify-it": {
+-      "version": "5.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/linkify-it/-/linkify-it-5.0.0.tgz",
+-      "integrity": "sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==",
+-      "license": "MIT"
+-    },
+-    "node_modules/@types/markdown-it": {
+-      "version": "14.1.2",
+-      "resolved": "https://registry.npmjs.org/@types/markdown-it/-/markdown-it-14.1.2.tgz",
+-      "integrity": "sha512-promo4eFwuiW+TfGxhi+0x3czqTYJkG8qB17ZUJiVF10Xm7NLVRSLUsfRTU/6h1e24VvRnXCx+hG7li58lkzog==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "@types/linkify-it": "^5",
+-        "@types/mdurl": "^2"
+-      }
+-    },
+-    "node_modules/@types/mdurl": {
+-      "version": "2.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/mdurl/-/mdurl-2.0.0.tgz",
+-      "integrity": "sha512-RGdgjQUZba5p6QEFAVx2OGb8rQDL/cPRG7GiedRzMcJ1tYnUANBncjbSB1NRGwbvjcPeikRABz2nshyPk1bhWg==",
+-      "license": "MIT"
+-    },
+     "node_modules/@types/node": {
+       "version": "25.9.2",
+       "resolved": "https://registry.npmjs.org/@types/node/-/node-25.9.2.tgz",
+diff --git a/package.json b/package.json
+index 52fda9a..6af4d10 100644
+--- a/package.json
++++ b/package.json
+@@ -51,7 +51,6 @@
+     "@supabase/ssr": "^0.12.0",
+     "@supabase/supabase-js": "^2.108.0",
+     "@tanstack/react-table": "^8.21.3",
+-    "@types/markdown-it": "^14.1.2",
+     "@upstash/redis": "^1.38.0",
+     "@vercel/analytics": "^1.6.1",
+     "@vercel/speed-insights": "^1.3.1",
+diff --git a/src/lib/markdown-server.test.ts b/src/lib/markdown-server.test.ts
+index de201d6..073605f 100644
+--- a/src/lib/markdown-server.test.ts
++++ b/src/lib/markdown-server.test.ts
+@@ -87,6 +87,30 @@ describe('processMarkdown', () => {
+     expect(result).toContain('<a href="https://example.com"')
+   })
+ 
++  it('autolinks bare domains without a scheme', async () => {
++    const { processMarkdown } = await getModule()
++    const result = processMarkdown('Visit example.com today')
++    expect(result).toContain('<a href="http://example.com"')
++  })
++
++  it('autolinks bare www hosts', async () => {
++    const { processMarkdown } = await getModule()
++    const result = processMarkdown('See www.example.org')
++    expect(result).toContain('<a href="http://www.example.org"')
++  })
++
++  it('autolinks bare emails without mailto', async () => {
++    const { processMarkdown } = await getModule()
++    const result = processMarkdown('Mail foo@bar.com')
++    expect(result).toContain('<a href="mailto:foo@bar.com"')
++  })
++
++  it('links URLs that contain userinfo in full', async () => {
++    const { processMarkdown } = await getModule()
++    const result = processMarkdown('Go to https://user@example.com/x')
++    expect(result).toContain('<a href="https://user@example.com/x"')
++  })
++
+   it('renders headers', async () => {
+     const { processMarkdown } = await getModule()
+     const result = processMarkdown('# Title\n\n## Subtitle')
+diff --git a/src/lib/markdown-server.ts b/src/lib/markdown-server.ts
+index 10c7927..55d92fc 100644
+--- a/src/lib/markdown-server.ts
++++ b/src/lib/markdown-server.ts
+@@ -1,9 +1,9 @@
+ import { cache } from 'react';
+-import MarkdownIt from 'markdown-it';
++import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
+ import DOMPurify from 'isomorphic-dompurify';
+ 
+ // Create a singleton instance of MarkdownIt with the same configuration used across all pages
+-let mdInstance: MarkdownIt | null = null;
++let mdInstance: MarkdownItInstance | null = null;
+ 
+ function getMarkdownInstance() {
+   if (!mdInstance) {
+@@ -14,6 +14,15 @@ function getMarkdownInstance() {
+       breaks: true
+     });
+ 
++    // markdown-it 15 (linkify-it 6) changed link autodetection defaults. Restore the
++    // 14.x behaviour so bare domains (example.com) and www. hosts are still auto-linked,
++    // bare emails are still linked, and URLs with userinfo are linked in full.
++    mdInstance.linkify.set({
++      fuzzyLink: true,
++      fuzzyEmail: true,
++      urlAuth: true,
++    });
++
+     // Customize renderer to improve table formatting
+     const defaultTableOpen = mdInstance.renderer.rules.table_open || function(tokens, idx, options, env, self) {
+       return self.renderToken(tokens, idx, options);

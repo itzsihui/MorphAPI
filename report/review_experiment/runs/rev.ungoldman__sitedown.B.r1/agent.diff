@@ -1,0 +1,71 @@
+diff --git a/index.js b/index.js
+index 45c2574..cdfe7e6 100644
+--- a/index.js
++++ b/index.js
+@@ -17,7 +17,7 @@ const markdownItSub = require('markdown-it-sub')
+ const markdownItSup = require('markdown-it-sup')
+ const markdownItFootnote = require('markdown-it-footnote')
+ const markdownItDeflist = require('markdown-it-deflist')
+-const markdownItEmoji = require('markdown-it-emoji')
++const markdownItEmoji = require('markdown-it-emoji').full
+ const markdownItIns = require('markdown-it-ins')
+ const markdownItMark = require('markdown-it-mark')
+ const markdownItAbbr = require('markdown-it-abbr')
+@@ -98,6 +98,13 @@ function mdToHtml (filePath, opts) {
+   if (!opts) opts = {}
+ 
+   let md = markdownIt(mdOpts)
++
++  // linkify-it 6 (markdown-it 15) changed the autolinking defaults: fuzzy links
++  // are off, URL auth parts are rejected and bare emails are linked. Restore the
++  // previous behaviour (fuzzy links and auth parts on, bare emails not linked).
++  md.linkify.set({ fuzzyLink: true, fuzzyEmail: false, urlAuth: true })
++
++  md = md
+     .use(markdownItSub)
+     .use(markdownItSup)
+     .use(markdownItFootnote)
+diff --git a/package.json b/package.json
+index c24e187..9ab7899 100644
+--- a/package.json
++++ b/package.json
+@@ -18,7 +18,7 @@
+     "markdown-it": "^15.0.3",
+     "markdown-it-abbr": "^1.0.4",
+     "markdown-it-deflist": "^2.0.1",
+-    "markdown-it-emoji": "^2.0.0",
++    "markdown-it-emoji": "^3.1.0",
+     "markdown-it-footnote": "^3.0.1",
+     "markdown-it-github-headings": "^2.0.0",
+     "markdown-it-highlightjs": "^4.0.1",
+diff --git a/test/fixtures/md/autolink.md b/test/fixtures/md/autolink.md
+new file mode 100644
+index 0000000..74252e7
+--- /dev/null
++++ b/test/fixtures/md/autolink.md
+@@ -0,0 +1,5 @@
++Emoji :smile: here.
++
++Auth link http://user:pw@example.net/y and https://example.com/x.
++
++Bare mail foo@bar.com stays plain.
+diff --git a/test/index.js b/test/index.js
+index 47ffdb4..8d160fe 100644
+--- a/test/index.js
++++ b/test/index.js
+@@ -22,6 +22,15 @@ test('markdown to html with heading anchors IDs', function (t) {
+   t.end()
+ })
+ 
++test('markdown to html - emoji shortcodes and URL autolinking', function (t) {
++  const file = path.join(__dirname, 'fixtures', 'md', 'autolink.md')
++  const html = sitedown.mdToHtml(file)
++  t.ok(html.includes('Emoji 😄 here.'), 'emoji shortcode rendered')
++  t.ok(html.includes('<a href="http://user:pw@example.net/y">http://user:pw@example.net/y</a>'), 'URL with auth part autolinked')
++  t.ok(html.includes('Bare mail foo@bar.com stays plain.'), 'bare email not autolinked')
++  t.end()
++})
++
+ test('injecting body into layout', function (t) {
+   const file = path.join(__dirname, 'fixtures', 'md', 'README.md')
+   const body = sitedown.mdToHtml(file)

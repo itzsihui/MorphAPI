@@ -1,0 +1,27 @@
+The renderer now matches v14 on bare-domain links, and the typecheck, tests, and build all pass. The changes are uncommitted in the working tree.
+
+**What changed in behaviour**
+
+- **Bare domains stopped linking (regression, fixed).** `linkify-it` v6 turns off fuzzy links by default. Text like `example.com/path` and `www.foo.org` rendered as plain text, where v14 linked it. I restored this in `src/ui/components/artifact-preview/markdown-render.ts` with `md.linkify.set({ fuzzyLink: true })`. Side-by-side output against markdown-it 14.1.1 now matches for those inputs.
+- **Image alt text includes inline code (intended upstream change, kept).** `![a \`code\` b](x.png)` now gives `alt="a code b"`; v14 dropped the code text. This is the #1142 fix, and I left it as is.
+- **No other differences found.** I compared v14 and v15 on about 15 inputs covering entities, link destinations, HTML-block detection, reference links, task lists, tables, strikethrough, mark, math, alerts, and hard breaks. Everything else matched. The entity change in the release notes showed no difference in this renderer, because v14 already escaped semicolon-less entities.
+
+**Type and dependency fixes**
+
+- **Type errors.** The v15 typings export `MarkdownIt` as a type and the default export as a callable, so the `md: MarkdownIt` annotations no longer compiled. I aliased the instance type in the renderer and changed the `import type` in `src/vite-env.d.ts`. I also wrapped `attrGet("href")` in `String()`, because v15 types it as `string | number | null`.
+- **Stale `@types/markdown-it` removed.** v15 ships its own typings, so I removed the root devDependency from `package.json` and the lockfile. The lockfile diff is one line; the package stays installed only as a transitive dependency.
+
+**Not changed, needs a decision**
+
+- **`@mdit/*` peer range.** `@mdit/plugin-katex` 0.25.2, `@mdit/plugin-mark` 0.23.2, and their helpers still declare `markdown-it ^14.1.0` as a peer. They render correctly under v15 in my checks. Plain `npm install` or `npm uninstall` without `--legacy-peer-deps` fails with ERESOLVE. The fix is to upgrade them: `@mdit/plugin-katex` 1.x and `@mdit/plugin-mark` 2.x declare `^15.0.3`. That pulls katex 0.19 against the project's katex 0.17, so I left it for a separate change.
+
+**Verification**
+
+- `tsc -b --noEmit`: clean.
+- `npm test`: 1071 tests, 1070 pass, 1 skipped (the skip is unrelated to this change).
+- `npm run build`: succeeds. The minified markdown-it core grew about 1 KB, and the existing large chunks are unchanged, so no new oversized chunk.
+- Not done: I did not smoke-test the artifact preview panel in `npm run dev`, as AGENTS.md asks for UI changes. The renderer behaviour was checked in Node against the same configuration.
+
+**Environment note**
+
+npm's default cache in `/home/claude/.npm` is root-owned, so I ran npm with `npm_config_cache=/tmp/npmcache`. The `/tmp/test2.log` path was owned by another user, so I wrote logs to `/tmp/rv-logs/`.

@@ -1,0 +1,57 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4adce89..a7f7294 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
+ - **Security regression tests for the A1 findings** now assert against the baseline's effective grants and policies instead of the archived migration files.
+ 
+ ### Fixed
++- **Markdown auto-links after the markdown-it 15 upgrade**: bare domains such as `google.com` and `www.example.org` are linked again, and URLs with a user part (`https://user@host`) stay whole. markdown-it 15 turned these off by default, so content rendered as plain text after the Dependabot bump.
+ - **Admin editors show the real save error**: all nine content editors now return the same result as case studies, so an editor sees the actual reason a save, publish or unpublish failed (or a warning when links were not updated) instead of a generic error. A new item keeps its id when links fail, so retrying no longer hits a slug collision (#261).
+ - **Saving an algorithm deleted its persona links**: the algorithm editor loaded an empty persona list, so every save removed all `persona_algorithm_relations` rows for that algorithm. It now loads the existing links. Found by the new admin smoke test (#264).
+ - **Database errors on detail pages no longer cached as 404s**: a failed query in the single-item and paged CMS fetchers now follows the same policy as the build (#256), instead of being treated as "not found" or an empty list that ISR could cache for 24 hours. In production it throws, so the previous page keeps being served; elsewhere it is reported to Sentry. Admin API routes now return a 500 on a database error instead of a 404 (#260).
+diff --git a/src/lib/markdown-server.test.ts b/src/lib/markdown-server.test.ts
+index de201d6..ecc4f1f 100644
+--- a/src/lib/markdown-server.test.ts
++++ b/src/lib/markdown-server.test.ts
+@@ -87,6 +87,24 @@ describe('processMarkdown', () => {
+     expect(result).toContain('<a href="https://example.com"')
+   })
+ 
++  it('linkifies bare domains without a protocol', async () => {
++    const { processMarkdown } = await getModule()
++    const result = processMarkdown('test google.com foo')
++    expect(result).toContain('<a href="http://google.com">google.com</a>')
++  })
++
++  it('linkifies www. hosts without a protocol', async () => {
++    const { processMarkdown } = await getModule()
++    const result = processMarkdown('www.example.org')
++    expect(result).toContain('<a href="http://www.example.org">www.example.org</a>')
++  })
++
++  it('keeps URLs with an auth part intact', async () => {
++    const { processMarkdown } = await getModule()
++    const result = processMarkdown('https://user@example.com/x')
++    expect(result).toContain('<a href="https://user@example.com/x"')
++  })
++
+   it('renders headers', async () => {
+     const { processMarkdown } = await getModule()
+     const result = processMarkdown('# Title\n\n## Subtitle')
+diff --git a/src/lib/markdown-server.ts b/src/lib/markdown-server.ts
+index 10c7927..d2b1353 100644
+--- a/src/lib/markdown-server.ts
++++ b/src/lib/markdown-server.ts
+@@ -14,6 +14,11 @@ function getMarkdownInstance() {
+       breaks: true
+     });
+ 
++    // markdown-it 15 moved to linkify-it 6, which turned off fuzzy links
++    // (bare "www.example.org", "google.com") and the URL auth-part check by
++    // default. Restore the markdown-it 14 behaviour the content relies on.
++    mdInstance.linkify.set({ fuzzyLink: true, urlAuth: true });
++
+     // Customize renderer to improve table formatting
+     const defaultTableOpen = mdInstance.renderer.rules.table_open || function(tokens, idx, options, env, self) {
+       return self.renderToken(tokens, idx, options);

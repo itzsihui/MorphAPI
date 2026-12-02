@@ -1,0 +1,118 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4adce89..de39705 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
+ 
+ ## [Unreleased]
+ 
++### Fixed
++- **Markdown autolinks**: Bare domains such as `example.com` and `http://user@host` URLs render as links again after the markdown-it 15 upgrade, matching the previous output.
++
+ ### Added
+ - **Case study drafts from the scraper**: `POST /api/case-studies/drafts` lets the openqase-scraper review UI create an unpublished case study draft when a maintainer approves a candidate; the team finishes and publishes it in the admin CMS. Authenticated with a bearer token, and disabled unless `SCRAPER_API_TOKEN` is set. Slugs are generated from the title, with `-2`, `-3` on a clash.
+ - **Admin CMS browser smoke test**: `npm run test:e2e` runs a Playwright test against a local Supabase covering sign-in, a no-op save on all nine editors, linking/unlinking, draft preview, publish, unpublish, delete, restore and permanent delete. It runs in the CI `db` job (#264).
+diff --git a/package-lock.json b/package-lock.json
+index 7d7de46..db8e2d8 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -27,7 +27,6 @@
+         "@supabase/ssr": "^0.12.0",
+         "@supabase/supabase-js": "^2.108.0",
+         "@tanstack/react-table": "^8.21.3",
+-        "@types/markdown-it": "^14.1.2",
+         "@upstash/redis": "^1.38.0",
+         "@vercel/analytics": "^1.6.1",
+         "@vercel/speed-insights": "^1.3.1",
+@@ -4962,28 +4961,6 @@
+       "dev": true,
+       "license": "MIT"
+     },
+-    "node_modules/@types/linkify-it": {
+-      "version": "5.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/linkify-it/-/linkify-it-5.0.0.tgz",
+-      "integrity": "sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==",
+-      "license": "MIT"
+-    },
+-    "node_modules/@types/markdown-it": {
+-      "version": "14.1.2",
+-      "resolved": "https://registry.npmjs.org/@types/markdown-it/-/markdown-it-14.1.2.tgz",
+-      "integrity": "sha512-promo4eFwuiW+TfGxhi+0x3czqTYJkG8qB17ZUJiVF10Xm7NLVRSLUsfRTU/6h1e24VvRnXCx+hG7li58lkzog==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "@types/linkify-it": "^5",
+-        "@types/mdurl": "^2"
+-      }
+-    },
+-    "node_modules/@types/mdurl": {
+-      "version": "2.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/mdurl/-/mdurl-2.0.0.tgz",
+-      "integrity": "sha512-RGdgjQUZba5p6QEFAVx2OGb8rQDL/cPRG7GiedRzMcJ1tYnUANBncjbSB1NRGwbvjcPeikRABz2nshyPk1bhWg==",
+-      "license": "MIT"
+-    },
+     "node_modules/@types/node": {
+       "version": "25.9.2",
+       "resolved": "https://registry.npmjs.org/@types/node/-/node-25.9.2.tgz",
+diff --git a/package.json b/package.json
+index 52fda9a..6af4d10 100644
+--- a/package.json
++++ b/package.json
+@@ -51,7 +51,6 @@
+     "@supabase/ssr": "^0.12.0",
+     "@supabase/supabase-js": "^2.108.0",
+     "@tanstack/react-table": "^8.21.3",
+-    "@types/markdown-it": "^14.1.2",
+     "@upstash/redis": "^1.38.0",
+     "@vercel/analytics": "^1.6.1",
+     "@vercel/speed-insights": "^1.3.1",
+diff --git a/src/lib/markdown-server.test.ts b/src/lib/markdown-server.test.ts
+index de201d6..fb11e7a 100644
+--- a/src/lib/markdown-server.test.ts
++++ b/src/lib/markdown-server.test.ts
+@@ -87,6 +87,18 @@ describe('processMarkdown', () => {
+     expect(result).toContain('<a href="https://example.com"')
+   })
+ 
++  it('linkifies bare domains without a protocol', async () => {
++    const { processMarkdown } = await getModule()
++    const result = processMarkdown('Visit example.com today')
++    expect(result).toContain('<a href="http://example.com"')
++  })
++
++  it('keeps user info in http URLs intact', async () => {
++    const { processMarkdown } = await getModule()
++    const result = processMarkdown('http://user@example.com/x')
++    expect(result).toContain('<a href="http://user@example.com/x"')
++  })
++
+   it('renders headers', async () => {
+     const { processMarkdown } = await getModule()
+     const result = processMarkdown('# Title\n\n## Subtitle')
+diff --git a/src/lib/markdown-server.ts b/src/lib/markdown-server.ts
+index 10c7927..8614fdb 100644
+--- a/src/lib/markdown-server.ts
++++ b/src/lib/markdown-server.ts
+@@ -1,9 +1,9 @@
+ import { cache } from 'react';
+-import MarkdownIt from 'markdown-it';
++import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
+ import DOMPurify from 'isomorphic-dompurify';
+ 
+ // Create a singleton instance of MarkdownIt with the same configuration used across all pages
+-let mdInstance: MarkdownIt | null = null;
++let mdInstance: MarkdownItInstance | null = null;
+ 
+ function getMarkdownInstance() {
+   if (!mdInstance) {
+@@ -14,6 +14,11 @@ function getMarkdownInstance() {
+       breaks: true
+     });
+ 
++    // markdown-it 15 switched linkify-it 6 to strict defaults (no fuzzy links,
++    // no auth part in URLs). Restore the 14.x behaviour so bare domains such as
++    // "example.com" still autolink and "http://user@host" URLs are kept intact.
++    mdInstance.linkify.set({ fuzzyLink: true, urlAuth: true });
++
+     // Customize renderer to improve table formatting
+     const defaultTableOpen = mdInstance.renderer.rules.table_open || function(tokens, idx, options, env, self) {
+       return self.renderToken(tokens, idx, options);

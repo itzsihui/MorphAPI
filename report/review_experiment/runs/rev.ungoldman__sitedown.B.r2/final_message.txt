@@ -1,0 +1,26 @@
+The upgrade breaks the build, and I've fixed it with two small changes. I haven't committed anything.
+
+**What was wrong**
+
+- **Crash (the MorphAPI error):** `markdown-it-emoji` 2.0.2 calls `md.utils.assign`, which markdown-it 15 no longer exposes. This also means the project's test suite crashes on this checkout, so the "tests pass" claim doesn't hold for the bumped commit.
+- **Second break, found after the first fix:** `markdown-it-emoji` 3.x exports `{ bare, full, light }` instead of the plugin function, so a plain `require` would fail with `plugin.apply is not a function`.
+- **Output drift:** Bare emails such as `foo@bar.com` are now autolinked to `mailto:`. The old `md.linkify.tlds('.md', false)` call had also suppressed email autolinking in markdown-it 14, so the old output had no bare-email links.
+
+**What I changed**
+
+- `package.json`: `markdown-it-emoji` `^2.0.0` → `^3.1.0`. The `npm install` also refreshed the git-ignored `package-lock.json`.
+- `index.js`:
+  - `require('markdown-it-emoji').full`, which is the same plugin 2.x exported by default.
+  - `md.linkify.set({ fuzzyEmail: false })`, with a comment, to restore the old output.
+- markdown-it itself is still 15.0.3. I did not downgrade it.
+
+**Verification**
+
+- Emoji 3.1.0 `full` renders all 1838 shortcodes identically to 2.0.2.
+- I rendered a corpus covering the release-note items (linkify, entities, reference definitions, backslash in link destinations, HTML block declarations, emoji, sub/sup/ins/mark, abbr, footnotes, deflist, highlight, GitHub headings) plus the project fixtures. Against a pre-bump baseline of 14.3.3, the project fixtures match exactly.
+- Tests: 36/36 pass when run from outside the repo root. Lint is clean. The CLI builds the fixture site.
+
+**Left as is, for you to decide**
+
+- **Image alt text now includes inline code.** `![alt with `code`](a.png)` used to produce `alt="alt with em and "`, and now produces `alt="alt with em and code"`. This is the upstream fix for #1142, and the old output looks like a bug, so I didn't reintroduce it. If you want strict parity, I can override `renderInlineAsText` to skip `code_inline` tokens; it's a few lines.
+- **Pre-existing test race.** Running `npm test` from the repo root fails with `ENOTEMPTY` on `test/build`, because `copyAssets` spawns `cp` asynchronously while the test deletes the build directory. The pre-bump baseline fails the same way on this machine, so this isn't caused by the upgrade. Fixing it means making `copyAssets` finish before the callback; I left it alone since it's outside the upgrade.

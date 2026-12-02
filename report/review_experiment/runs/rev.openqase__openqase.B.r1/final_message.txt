@@ -1,0 +1,28 @@
+The markdown-it 15 upgrade changed link detection, and I've restored the previous behaviour in the project without downgrading markdown-it. The 4 MorphAPI differences are fixed and tested. The changes are uncommitted in the working tree.
+
+**What changed**
+
+- **Cause:** markdown-it 15 pulls in linkify-it 6, which turned off two defaults that linkify-it 5 had on: `fuzzyLink` (bare domains like `google.com` or `www.example.org`) and URL auth parts (`user:pass@host`). All four reported diffs are bare domains.
+- **Fix** (`src/lib/markdown-server.ts`): after creating the singleton, `mdInstance.linkify.set({ fuzzyLink: true, urlAuth: true })`, with a comment explaining why.
+- **Type errors:** `tsc` showed 21 errors in this file. markdown-it 15 ships its own types, so the stale `@types/markdown-it` (14.1.2) had to go, as the 15.0.0 notes say. The default import was also used as a type. I fixed that by importing the named `MarkdownIt` type. `tsc --noEmit` now reports 0 errors.
+- **Dependencies:** removed `@types/markdown-it` from `package.json`, and removed it and its two orphaned `@types` helpers from `package-lock.json`. I edited the lockfile by hand. An `npm uninstall` also rewrote about 40 unrelated lock entries, so I reverted that and kept the change to the `@types` removal only. `node_modules` still contains some packages the uninstall added, which the lockfile doesn't list.
+- **Tests:** added four regression tests to `src/lib/markdown-server.test.ts` covering the reported inputs and a `user:pass@` URL. The 14.3.3 outputs for the first three inputs are asserted exactly or by substring, and the punycode case expects `☃.net`.
+- **CHANGELOG:** added a Fixed entry under `[Unreleased]`, per CLAUDE.md.
+
+**Verification**
+- Full vitest suite: 55 files, 751 tests pass, 1 todo.
+- `tsc --noEmit`: 0 errors.
+- `eslint` on the two changed source files: clean.
+- I did not run `next build`, which the CLAUDE.md asks for before deployment. It needs the app's environment variables, so I left it to you.
+
+**Behaviour changes I did not "fix"**
+
+These come from markdown-it 15's CommonMark conformance work. They don't show up in the MorphAPI run, and I found no option that restores the old behaviour:
+
+- **Unicode punctuation now ends a link** (linkify-it 6 default). This affects CJK text next to URLs, which the release notes say is intentional.
+- **Named HTML entities need a trailing semicolon** (`&copy` without `;` no longer decodes).
+- **Lowercase `<!doctype>` is treated as an HTML block.**
+- **Image alt text includes inline code content.**
+- **A literal backslash before a space in a link destination is preserved.**
+
+If you'd rather keep the 14.3.3 output for these as well, that would need a custom rule, which I haven't written. Nothing is committed or pushed.

@@ -1,0 +1,24 @@
+I found two regressions in the markdown-it 15 upgrade and fixed both. The type check, tests and build pass. I haven't committed anything.
+
+**What changed**
+
+- **Bare links stopped linkifying.** The renderer uses `linkify: true`, and linkify-it v6 turned off fuzzy links by default. `example.com` and `www.example.com` were linked before and rendered as plain text after the upgrade. I restored the v5 behaviour with `md.linkify.set({ fuzzyLink: true, urlAuth: true })` in `markdown-render.ts`. `urlAuth` also covers the second regression: `https://user@example.com/x` was being split into a broken `https://user` link, and it now renders as one link again.
+- **Type errors.** v15 ships its own typings and exports `MarkdownIt` as a value, so the type annotations in `markdown-render.ts` no longer resolved. The PR as checked out had 78 `tsc` errors; the tests still passed because `tsx --test` doesn't type-check. I switched the plugin signatures to `MarkdownItType`, coerced `attrGet("href")` to a string (it can now return a number), and fixed the `markdown-it-task-lists` ambient declaration in `src/vite-env.d.ts`, which `skipLibCheck` had been hiding.
+
+**Left as-is (upstream fixes or edge cases)**
+
+- **CJK punctuation** now ends a URL, so `https://example.com/path，中文` no longer swallows the Chinese text. This is the intended v6 change. linkify-it v6 has no option to restore the old behaviour, so I didn't patch it.
+- **`&notit;`** now stays literal instead of decoding to `¬it`. This follows the CommonMark spec, and the release notes call it a fix.
+- **Image alt text** now includes inline code (`![x \`code\`](…)` gives `alt="x code"`), which is the #1142 fix.
+- **`user:pass@example.com`** no longer becomes a `mailto:` link. This is an edge case I did not restore.
+
+**Not done**
+
+- **`@types/markdown-it` is still in `devDependencies`.** It's inert, because TypeScript now uses the types bundled with v15. Removing it fails with an ERESOLVE conflict: `@mdit/plugin-katex` and `@mdit/plugin-mark` declare an optional peer on `markdown-it@^14`. Fixing that means bumping the `@mdit` plugins or accepting `--legacy-peer-deps`, which is a call for you.
+- **Browser smoke test.** I didn't run `npm run dev` and check the artifact panel in a browser. I checked the renderer directly with `tsx` instead.
+
+**Verification**
+
+- `npx tsc -b --noEmit`: exit 0 (was 78 errors on the PR as checked out).
+- `npm test`: 1070 pass, 0 fail, 1 skipped.
+- `npm run build`: succeeds. The markdown chunk is 723 kB raw (230 kB gzipped), slightly smaller than the base commit's 727 kB (234 kB gzipped), so no new oversized chunk.

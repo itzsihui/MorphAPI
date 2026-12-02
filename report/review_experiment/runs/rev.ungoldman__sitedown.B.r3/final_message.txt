@@ -1,0 +1,29 @@
+The Dependabot bump to markdown-it 15.0.3 broke the build, so I've made two changes to fix it. The tests did not pass on this checkout as it was: `npm test` crashed with the same `md.utils.assign` error. They pass now, with lint clean.
+
+**What broke**
+- markdown-it-emoji 2.0.2 calls `md.utils.assign`, which markdown-it 15 no longer exposes. This is the MorphAPI failure.
+- Upgrading emoji to 3.1.0 fixes that, but 3.x has no default export. The plugin has to be required as `.full`, which is the same plugin the old default export was.
+
+**Other behaviour changes, found by rendering the same Markdown through the old and new trees**
+- Bare emails such as `user@example.com` and `serve@14.1.2` became mailto links. The CHANGELOG showed this on `serve@14.1.2` and `mkdirp@^2.1.2`.
+- URLs with userinfo, such as `http://user:pass@example.com/path`, were cut off after `http://user`. The rest was left as plain text.
+
+I restored the old output for both with `md.linkify.set({ fuzzyEmail: false, urlAuth: true })` in `index.js`. Re-running the comparison on the CHANGELOG, README, docs, test fixtures and my edge-case file now matches the old output, apart from the two intended changes below.
+
+**Changes I did not revert (upstream fixes listed in 15.0.0)**
+- **CJK punctuation:** links now end at Unicode punctuation, so `https://example.com/页面。这是中文` links only `…/页面`. linkify-it 6 has no option to restore the old behaviour.
+- **Image alt text:** inline code is now kept in alt text (`![a \`code\` b]` gives `alt="a code b"` instead of `alt="a  b"`). That's a bug fix (#1142).
+
+Say if you want either of these reverted anyway. It would mean overriding upstream rules, which I'd avoid.
+
+**Verification**
+- `npm test` passes: 19 assertions in each of three runs, with lint clean.
+- The full CLI build (`bin.js`) produces all 12 pages with exit 0.
+- Old-vs-new HTML diffs were run on about 12 Markdown files plus the edge-case file, with and without `githubHeadings`.
+
+**Not fixed**
+- `test/index.js` prints an `ENOTEMPTY` error on every run. It comes from the asynchronous `cp` in `copyAssets` racing the test's `rmSync`. The tests still pass, and this predates the bump.
+
+**Note**
+- markdown-it-emoji is now `^3.1.0`. The lockfile is gitignored, so only `package.json` and `index.js` are tracked changes.
+- I haven't committed anything. The tree has the two modified files, `index.js` and `package.json`.

@@ -1,0 +1,65 @@
+diff --git a/index.js b/index.js
+index 45c2574..12d2dad 100644
+--- a/index.js
++++ b/index.js
+@@ -17,7 +17,7 @@ const markdownItSub = require('markdown-it-sub')
+ const markdownItSup = require('markdown-it-sup')
+ const markdownItFootnote = require('markdown-it-footnote')
+ const markdownItDeflist = require('markdown-it-deflist')
+-const markdownItEmoji = require('markdown-it-emoji')
++const markdownItEmoji = require('markdown-it-emoji').full
+ const markdownItIns = require('markdown-it-ins')
+ const markdownItMark = require('markdown-it-mark')
+ const markdownItAbbr = require('markdown-it-abbr')
+@@ -115,6 +115,11 @@ function mdToHtml (filePath, opts) {
+   // disable autolinking for filenames
+   md.linkify.tlds('.md', false) // markdown
+ 
++  // linkify-it 6 (via markdown-it 15) changed defaults; restore the link
++  // detection that markdown-it 14 produced: check the auth part of URLs
++  // (`http://user@host`) and don't turn bare emails into links.
++  md.linkify.set({ urlAuth: true, fuzzyEmail: false })
++
+   return md.render(body)
+ }
+ 
+diff --git a/package.json b/package.json
+index c24e187..e9e333a 100644
+--- a/package.json
++++ b/package.json
+@@ -17,8 +17,8 @@
+     "highlight.js": "^11.5.0",
+     "markdown-it": "^15.0.3",
+     "markdown-it-abbr": "^1.0.4",
+-    "markdown-it-deflist": "^2.0.1",
+-    "markdown-it-emoji": "^2.0.0",
++    "markdown-it-deflist": "^4.0.0",
++    "markdown-it-emoji": "^3.1.0",
+     "markdown-it-footnote": "^3.0.1",
+     "markdown-it-github-headings": "^2.0.0",
+     "markdown-it-highlightjs": "^4.0.1",
+diff --git a/test/fixtures/linkify/linkify.md b/test/fixtures/linkify/linkify.md
+new file mode 100644
+index 0000000..b707c48
+--- /dev/null
++++ b/test/fixtures/linkify/linkify.md
+@@ -0,0 +1 @@
++Auth link: http://user:pass@example.com/path and a plain address write to foo@bar.com today.
+diff --git a/test/index.js b/test/index.js
+index 47ffdb4..a3027c4 100644
+--- a/test/index.js
++++ b/test/index.js
+@@ -86,6 +86,13 @@ test('do not rewrite http links to md', function (t) {
+   t.end()
+ })
+ 
++test('linkify keeps URL auth part and does not link bare emails', function (t) {
++  const file = path.join(__dirname, 'fixtures', 'linkify', 'linkify.md')
++  const html = sitedown.mdToHtml(file)
++  t.equals(html, '<p>Auth link: <a href="http://user:pass@example.com/path">http://user:pass@example.com/path</a> and a plain address write to foo@bar.com today.</p>\n', 'auth URL linked whole, bare email left as text')
++  t.end()
++})
++
+ test('site generation', function (t) {
+   const opts = {
+     source: path.join(__dirname, 'fixtures', 'md'),

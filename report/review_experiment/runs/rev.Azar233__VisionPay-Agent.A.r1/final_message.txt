@@ -1,0 +1,26 @@
+The markdown-it 15 upgrade changed link detection in the chat renderer. I restored the 14.x linkify behaviour in `frontend/src/utils/markdown.js` and left markdown-it at 15.0.3. Tests (96/96 including a new markdown test file) and the production build pass. Nothing is committed.
+
+**What changed in behaviour**
+
+The cause is linkify-it 6, which markdown-it 15 pulls in. Its defaults differ from v5, and the project relies on `linkify: true`:
+
+1. **Bare domains stopped linking.** `visit example.com` and `see www.example.com/page` rendered as plain text. In v5, `fuzzyLink` defaulted to `true`; in v6 it is `false`.
+2. **URLs with credentials broke.** `http://user:pass@example.com/x` became a link to `http://user` followed by literal `:pass@example.com/x`. v6 drops the auth segment unless `urlAuth` is set.
+
+**What I changed**
+
+- `frontend/src/utils/markdown.js`: after creating the instance, call `md.linkify.set({ fuzzyLink: true, fuzzyEmail: true, fuzzyIP: false, urlAuth: true })`. This matches the v5 defaults for these options. I verified that the fixed renderer produces the expected links for these inputs.
+- `frontend/tests/utils/markdown.test.js` (new): regression tests for bare domains, www domains, bare emails, credentialed URLs, and the table wrapper.
+
+**Changes I kept on purpose**
+
+- **CJK punctuation now ends URLs.** In v5, `https://a.com/x。` and `https://a.com/path（note）` included the trailing Chinese punctuation in the link. v6 stops at it. That is the upstream CJK fix and the old output was wrong, so I kept it. If you want the old behaviour back, that needs a custom linkify rule, and I didn't add one.
+- **Named entities need semicolons.** `&copy 2026` now renders as literal text instead of `©`. This follows CommonMark and the upstream fix for #1096. LLM output rarely omits the semicolon, so I left it.
+- **Image alt text includes inline code.** `![alt \`code\` text](x.png)` now gives `alt="alt with code text"`. This is an upstream improvement.
+
+**Checked and unaffected**
+
+- `html: false` is set, so the lowercase-declaration HTML-block change has no effect here.
+- `breaks`, `typographer`, the table wrapper, and the emoji stripping all behave as before.
+
+I compared against v5 linkify-it directly. I did not run a full markdown-it 14.3.0 comparison, because the npm cache in this sandbox is not writable and I fetched tarballs by hand.

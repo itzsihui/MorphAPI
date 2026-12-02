@@ -1,0 +1,135 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4adce89..63d61e7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
+ - **Security regression tests for the A1 findings** now assert against the baseline's effective grants and policies instead of the archived migration files.
+ 
+ ### Fixed
++- **Bare domains in markdown content are linked again**: the markdown-it 15 upgrade changed the bundled linkify library so text such as `google.com` or `www.example.org` (and URLs with a `user:password@` part) stopped becoming links. Link detection now matches the previous behaviour, and `@types/markdown-it` is removed because markdown-it 15 ships its own types.
+ - **Admin editors show the real save error**: all nine content editors now return the same result as case studies, so an editor sees the actual reason a save, publish or unpublish failed (or a warning when links were not updated) instead of a generic error. A new item keeps its id when links fail, so retrying no longer hits a slug collision (#261).
+ - **Saving an algorithm deleted its persona links**: the algorithm editor loaded an empty persona list, so every save removed all `persona_algorithm_relations` rows for that algorithm. It now loads the existing links. Found by the new admin smoke test (#264).
+ - **Database errors on detail pages no longer cached as 404s**: a failed query in the single-item and paged CMS fetchers now follows the same policy as the build (#256), instead of being treated as "not found" or an empty list that ISR could cache for 24 hours. In production it throws, so the previous page keeps being served; elsewhere it is reported to Sentry. Admin API routes now return a 500 on a database error instead of a 404 (#260).
+diff --git a/package-lock.json b/package-lock.json
+index 7d7de46..db8e2d8 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -27,7 +27,6 @@
+         "@supabase/ssr": "^0.12.0",
+         "@supabase/supabase-js": "^2.108.0",
+         "@tanstack/react-table": "^8.21.3",
+-        "@types/markdown-it": "^14.1.2",
+         "@upstash/redis": "^1.38.0",
+         "@vercel/analytics": "^1.6.1",
+         "@vercel/speed-insights": "^1.3.1",
+@@ -4962,28 +4961,6 @@
+       "dev": true,
+       "license": "MIT"
+     },
+-    "node_modules/@types/linkify-it": {
+-      "version": "5.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/linkify-it/-/linkify-it-5.0.0.tgz",
+-      "integrity": "sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==",
+-      "license": "MIT"
+-    },
+-    "node_modules/@types/markdown-it": {
+-      "version": "14.1.2",
+-      "resolved": "https://registry.npmjs.org/@types/markdown-it/-/markdown-it-14.1.2.tgz",
+-      "integrity": "sha512-promo4eFwuiW+TfGxhi+0x3czqTYJkG8qB17ZUJiVF10Xm7NLVRSLUsfRTU/6h1e24VvRnXCx+hG7li58lkzog==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "@types/linkify-it": "^5",
+-        "@types/mdurl": "^2"
+-      }
+-    },
+-    "node_modules/@types/mdurl": {
+-      "version": "2.0.0",
+-      "resolved": "https://registry.npmjs.org/@types/mdurl/-/mdurl-2.0.0.tgz",
+-      "integrity": "sha512-RGdgjQUZba5p6QEFAVx2OGb8rQDL/cPRG7GiedRzMcJ1tYnUANBncjbSB1NRGwbvjcPeikRABz2nshyPk1bhWg==",
+-      "license": "MIT"
+-    },
+     "node_modules/@types/node": {
+       "version": "25.9.2",
+       "resolved": "https://registry.npmjs.org/@types/node/-/node-25.9.2.tgz",
+diff --git a/package.json b/package.json
+index 52fda9a..6af4d10 100644
+--- a/package.json
++++ b/package.json
+@@ -51,7 +51,6 @@
+     "@supabase/ssr": "^0.12.0",
+     "@supabase/supabase-js": "^2.108.0",
+     "@tanstack/react-table": "^8.21.3",
+-    "@types/markdown-it": "^14.1.2",
+     "@upstash/redis": "^1.38.0",
+     "@vercel/analytics": "^1.6.1",
+     "@vercel/speed-insights": "^1.3.1",
+diff --git a/src/lib/markdown-server.test.ts b/src/lib/markdown-server.test.ts
+index de201d6..b2ff60a 100644
+--- a/src/lib/markdown-server.test.ts
++++ b/src/lib/markdown-server.test.ts
+@@ -87,6 +87,37 @@ describe('processMarkdown', () => {
+     expect(result).toContain('<a href="https://example.com"')
+   })
+ 
++  it('linkifies bare domains without a scheme (fuzzy links)', async () => {
++    const { processMarkdown } = await getModule()
++    expect(processMarkdown('www.example.org')).toBe(
++      '<p><a href="http://www.example.org">www.example.org</a></p>\n'
++    )
++    expect(processMarkdown('test google.com foo')).toContain(
++      '<a href="http://google.com">google.com</a>'
++    )
++  })
++
++  it('linkifies bare domains followed by bracket text', async () => {
++    const { processMarkdown } = await getModule()
++    expect(processMarkdown('i.org[x[x][xx: htt://a.b://a')).toContain(
++      '<a href="http://i.org">i.org</a>'
++    )
++  })
++
++  it('decodes punycode domains in fuzzy links', async () => {
++    const { processMarkdown } = await getModule()
++    expect(processMarkdown('test xn--n3h.net foo')).toContain(
++      '<a href="http://xn--n3h.net">\u2603.net</a>'
++    )
++  })
++
++  it('linkifies URLs containing user:password auth parts', async () => {
++    const { processMarkdown } = await getModule()
++    expect(processMarkdown('https://user:pass@example.com/x')).toContain(
++      '<a href="https://user:pass@example.com/x"'
++    )
++  })
++
+   it('renders headers', async () => {
+     const { processMarkdown } = await getModule()
+     const result = processMarkdown('# Title\n\n## Subtitle')
+diff --git a/src/lib/markdown-server.ts b/src/lib/markdown-server.ts
+index 10c7927..bec50c3 100644
+--- a/src/lib/markdown-server.ts
++++ b/src/lib/markdown-server.ts
+@@ -1,9 +1,9 @@
+ import { cache } from 'react';
+-import MarkdownIt from 'markdown-it';
++import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
+ import DOMPurify from 'isomorphic-dompurify';
+ 
+ // Create a singleton instance of MarkdownIt with the same configuration used across all pages
+-let mdInstance: MarkdownIt | null = null;
++let mdInstance: MarkdownItInstance | null = null;
+ 
+ function getMarkdownInstance() {
+   if (!mdInstance) {
+@@ -14,6 +14,11 @@ function getMarkdownInstance() {
+       breaks: true
+     });
+ 
++    // linkify-it v6 (pulled in by markdown-it 15) disables fuzzy links and URL
++    // auth parts by default. v5 (markdown-it 14) had both on, and content relies
++    // on bare domains such as "google.com" being linked, so restore them here.
++    mdInstance.linkify.set({ fuzzyLink: true, urlAuth: true });
++
+     // Customize renderer to improve table formatting
+     const defaultTableOpen = mdInstance.renderer.rules.table_open || function(tokens, idx, options, env, self) {
+       return self.renderToken(tokens, idx, options);

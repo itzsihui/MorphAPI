@@ -1,0 +1,27 @@
+The bump broke the project, and I've fixed it in a way that keeps output the same as before, with two deliberate upstream changes I left in place. Nothing is committed.
+
+**What I found**
+
+- **The tests didn't pass as checked out.** `markdown-it-emoji` 2.x calls `md.utils.assign`, which 15.x removed, so the suite crashed on load.
+- **Bare email addresses became links.** linkify-it 6 enables fuzzy emails by default. In the baseline (14.3.3) the project's output never auto-linked `someone@example.com`; on 15.x it did.
+- The other plugins still load and render the same as before, including `markdown-it-deflist` despite the `ddIndent` removal.
+
+**What I changed**
+
+1. `package.json`: `markdown-it-emoji` `^2.0.0` → `^3.1.0`, and `index.js` now uses `require('markdown-it-emoji').full`. Emoji output matched the old 2.x default on my samples.
+2. `index.js`: after the existing `md.linkify.tlds('.md', false)`, added `md.linkify.set({ fuzzyEmail: false })`, so bare emails stay plain text again.
+3. `test/index.js`: added a regression test for bare emails versus explicit URLs.
+
+**Verification**
+
+I rendered a set of Markdown samples (fixtures, bare links, emails, IPs, CJK text, entities, emoji, footnotes, deflists, abbreviations, GitHub heading IDs, code blocks) through the project's `mdToHtml` on the 14.3.3 baseline and on the fixed code. Output is identical except for the two items below. Lint passes, and the suite passes 36/36 on repeated runs (see the flaky test below).
+
+**Intentional upstream changes I did not revert** (say if you want strict parity):
+- Image alt text now includes inline code (`![x `code`](…)`). The release notes list this as #1142.
+- A URL followed by CJK punctuation (`https://example.com/路径。`) now stops before the punctuation. The baseline swallowed the `。` into a broken URL. Reverting this would mean patching linkify's regex.
+
+**Things I noticed but did not change**
+
+- **Flaky test, present before the bump.** `copyAssets` spawns `cp` asynchronously, and the test's `rmSync` races it, producing `ENOTEMPTY`. The unmodified 14.3.3 baseline fails the same way (5/5 runs in the current environment). Your "tests pass" may be from a run where the race didn't fire. Fixing it means making `copyAssets` wait for `cp` before calling back, which changes the function's behaviour, so I left it.
+- `md.linkify.tlds('.md', false)` replaces the entire TLD list rather than adding to it (`keepOld` is `false`). That is why `example.com` is not auto-linked in either version. Changing it to `true` would start linking bare domains, so I left it, but it may not be what was intended.
+- The lockfile is gitignored in this repo, so the emoji bump appears only in `package.json` in git.

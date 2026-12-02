@@ -1,0 +1,24 @@
+The markdown-it 15 bump changed the project's output in two places, and I've fixed the one that matters. The changes are uncommitted in the working tree.
+
+**What changed**
+
+- **Auto-linking (fixed).** linkify-it 6 is stricter by default. Bare domains like `example.com`, `www.example.org` and `ex.com/path` stopped being links, and `http://user@evil.com` was split into a link to `http://user` followed by plain text. I compared 14.3.3 and 15.0.3 output on about 45 inputs. Setting `fuzzyLink`, `fuzzyEmail` and `urlAuth` in `src/lib/markdown-server.ts` brings the output back in line with 14.3.3 for everything except one case noted below.
+- **Type declarations (fixed).** `tsc` was failing with 21 errors in `markdown-server.ts`. The stale `@types/markdown-it` (v14) was still a direct dependency, and 15 ships its own typings. I removed it, along with `@types/linkify-it` and `@types/mdurl`, which only it depended on. The lockfile diff is just those three removals. I then imported the named `MarkdownIt` type from the package. `tsc` now passes.
+- **Image alt text (kept, not reverted).** Inline code inside image alt text is now kept, so `![alt with `code`](a.png)` yields `alt="alt with code"` instead of dropping the code. This is an upstream fix. Reverting it would mean reproducing the bug, so I left it and I'm flagging it in case you want it reverted.
+- **Entities, reference tokens, subpath imports, `ddIndent`.** No project impact found. The project doesn't import `markdown-it/lib/*` or use the removed `ddIndent`, and the entity samples I tried rendered the same.
+
+**Known residual difference**
+
+A bare host with a port and no scheme, such as `example.com:8080/x`, is no longer linked. linkify-it 6's fuzzy host pattern has no port component, and no option restores it. Fixing this would need a custom linkify rule, which I judged not worth it for this edge case.
+
+**Tests and checks**
+
+- Added 4 tests to `src/lib/markdown-server.test.ts` for bare domains, bare `www.` hosts, bare emails, and userinfo URLs. Three of them fail without the fix. The email test passes either way because `fuzzyEmail` was already on, so it doesn't prove the fix.
+- Full suite: 55 files, 751 tests passing, 1 todo. `tsc` and `eslint` on the changed files are clean.
+- `next build` failed because `next/font` couldn't fetch Google Fonts from this sandbox. That's an environment limitation, not the bump, but I didn't get a full build.
+- Added a `Changed` entry under `[Unreleased]` in `CHANGELOG.md`, per CLAUDE.md.
+
+**Decisions for you**
+
+- I didn't commit. Say the word and I'll commit with the project's `type: description` format.
+- The alt-text change is kept as an upstream fix. Revert it if you want strict 14.x parity.

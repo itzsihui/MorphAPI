@@ -1,0 +1,31 @@
+I found two behaviour changes from the upgrade that affect rendered content. I fixed the one that could be restored cleanly and left the other two as upstream changes, which you may want to decide on. Nothing is committed.
+
+**What changed and what I did**
+
+1. **Bare domains stopped autolinking (fixed).** linkify-it 6 defaults to `fuzzyLink: false`, so `Visit example.com today` rendered as plain text. Case studies that mention bare domains would have lost their links.
+2. **`http://user@host/…` URLs changed (fixed).** linkify-it 6 defaults to `urlAuth: false`, so the link was cut at `user` and `@example.com/x` fell outside it.
+   - The fix is in `src/lib/markdown-server.ts`: `mdInstance.linkify.set({ fuzzyLink: true, urlAuth: true })`. I checked the output against markdown-it 14.3.3 rendering the same inputs, and both now match.
+   - I added two regression tests to `src/lib/markdown-server.test.ts`.
+3. **Full-width punctuation now ends a URL (not reverted).** `https://example.com/a。 next` used to produce a link to `…/a%E3%80%82`, which is a broken URL. Now the link ends at `a` and the `。` stays outside. This is the intended fix behind linkify-it 6's "should help with CJK" change. linkify-it has no option to turn it off, so reverting would mean forking its regex. I left it alone.
+4. **Image alt text now includes inline code (not reverted).** `![alt \`code\` text](x.png)` used to produce `alt="alt  text"`, and now produces `alt="alt code text"`. This is the 15.0.0 fix for #1142. Restoring the old output would mean overriding the image renderer to drop code spans, which keeps a known bug. I left it alone.
+
+I checked the other breaking changes against the old version with the project's configuration (HTML pass-through, entities without semicolons, backslash before a space in link destinations, lowercase `<!doctype>`, reference links, tables, typographer quotes). None of them changed output on the inputs I tried. Escaping and sanitisation go through DOMPurify, which is unaffected.
+
+**Type and dependency cleanup**
+
+- Typecheck was failing (`tsc` exit 1). The stale `@types/markdown-it` 14 was the cause. The 15.0.0 release notes say to remove it, because the types are now bundled.
+- I removed `@types/markdown-it` from `package.json` and removed the three `@types/*` lock entries by hand (`@types/markdown-it`, `@types/linkify-it`, `@types/mdurl`). The lock diff is 23 deleted lines.
+- I aliased the instance type import (`type MarkdownIt as MarkdownItInstance`), because the 15.x typings export the class value and the instance type under the same name.
+
+**Verification**
+
+- `tsc --noEmit`: exit 0.
+- `vitest run`: 55 files, 749 tests pass, 1 todo.
+- `eslint` on the changed files: clean.
+- I did not run `next build` or the Playwright e2e suite.
+
+**Also changed**
+
+- Added a `Fixed` entry to `CHANGELOG.md` under `[Unreleased]`, following CLAUDE.md.
+
+The two intentional upstream changes (items 3 and 4) are the decision points. If you would rather match 14.x exactly, I can add an alt-text renderer override, but I'd recommend keeping the new behaviour. Reverting item 3 would need a regex fork.

@@ -1,0 +1,31 @@
+The Dependabot bump breaks the project, and the tests did not pass on this commit. Every call to `mdToHtml` crashed. I fixed the breakage without downgrading markdown-it, but three intentional upstream changes remain, and I left those in place.
+
+**What was broken**
+- `markdown-it-emoji` 2.x calls `md.utils.assign`, which markdown-it 15 removed. Every render threw `TypeError`, and the first test failed on it.
+- `markdown-it-deflist` 2.x reads `state.ddIndent`, which 15.x removed. A definition list nested in a list rendered differently.
+- linkify-it 6 changed defaults. A URL with a `user:pass@` auth part was cut off at the `@`, and bare emails became `mailto:` links.
+
+**What I changed**
+- `package.json`: `markdown-it-emoji` ^2.0.0 → ^3.1.0 and `markdown-it-deflist` ^2.0.1 → ^4.0.0. markdown-it stays at 15.0.3.
+- `index.js`: `require('markdown-it-emoji').full`, which is the same plugin as the old default export. Also `md.linkify.set({ urlAuth: true, fuzzyEmail: false })` after the `.md` TLD setting, to restore the old link detection.
+- `test/index.js` and a new fixture `test/fixtures/linkify/linkify.md`: a regression test for the auth-URL and bare-email behaviour. The expected HTML was generated from the pre-bump tree.
+
+**Verification**
+- I built the pre-bump dependency tree in a scratch directory and rendered 54 inputs (the fixtures plus edge cases from the release notes) through both trees' `mdToHtml`, with three option sets. Of 162 renders, 12 differ, and all fall into the three intentional groups below.
+- `standard` lint is clean.
+- Every assertion passes on every run. The suite still exits non-zero in about half of runs (see below).
+
+**Intentional upstream changes I did not revert**
+1. **Unicode punctuation ends a URL** (linkify-it 6). `https://x.org/y，then` now links `https://x.org/y`, not the full string. This is what helps CJK text, and v6 has no option to turn it off.
+2. **Image alt text includes inline code** (#1142). `![alt \`code\` text]` now gives `alt="alt code text"`, where it used to give `alt="alt  text"`.
+3. **Definition after a blank line is wrapped in `<p>`** (deflist 4). `Term` / blank line / `: def` now renders `<dd><p>def</p></dd>`.
+
+If you want any of these reverted, I can do it, but it means overriding linkify or deflist internals.
+
+**Pre-existing problems I found but did not fix**
+- **Flaky test.** `copyAssets` in `index.js` starts `cp -R` and doesn't wait for it. The "site generation" test then deletes `test/build` while the copy is still running, and it fails with `ENOTEMPTY`. The unmodified base commit fails the same way (2 of 4 runs with `assets/` present). Fixing it means having `copyAssets` wait for the copy to finish.
+- **`npm test` masks failures.** The output goes through `tap-arc`, so the exit status is `tap-arc`'s, not tape's.
+
+**Notes**
+- `package-lock.json` is gitignored, so the updated lock lives on disk only.
+- Nothing is committed. I'm leaving the commit to you.

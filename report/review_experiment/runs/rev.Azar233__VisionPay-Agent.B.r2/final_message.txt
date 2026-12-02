@@ -1,0 +1,20 @@
+The markdown-it 15 bump changed how the project's links render. I restored the fuzzy-link behaviour in `frontend/src/utils/markdown.js`, which fixes four of the six reported differences. The other two `mailto` cases still differ, and I left them that way on purpose.
+
+**What changed**
+- markdown-it 15 uses linkify-it 6, which turns off fuzzy links by default. The project calls `new MarkdownIt({ linkify: true, ... })` and relies on the default. Bare domains like `google.com`, `www.example.org`, and IDN `xn--` domains stopped being links.
+- The fix is one line, `md.linkify.set({ fuzzyLink: true })`, with a comment. It restores 14.3.0's default.
+- I did not downgrade markdown-it. `package.json` still says `^15.0.3`.
+
+**Verification**
+- I installed markdown-it 14.3.0 in a scratch directory outside the repo and rendered the six reported inputs with the project's options (`html: false, linkify: true, typographer: true, breaks: true`). Both versions reproduced the MorphAPI outputs exactly before the fix.
+- After the fix, `renderMarkdown` from the project's module matches 14.3.0 on `www.example.org`, `i.org[x[x][xx: htt://a.b://a`, `test google.com foo`, and `test xn--n3h.net foo`.
+- `npx vitest run`: 31 files and 91 tests pass. Prettier passes on the edited file.
+
+**Not fixed: the two `mailto` cases**
+- For `<a href="mailto:foo@bar.example.com">…`, 14.3.0 produces a broken link whose target is `mailto:href=%22mailto:foo@…`. linkify-it 5 allowed `"` and `:` in the email local part. linkify-it 6 no longer does.
+- 15.0.3 instead renders the text as `href=“mailto:…”`, with curly quotes from the typographer, and links only the address. That is the more correct output. Matching 14.3.0 exactly would mean patching linkify-it's internal email regex to recreate a malformed link. I didn't do that without your go-ahead.
+- If you want exact parity anyway, that is a separate decision. Say so and I'll do it.
+
+**Other notes**
+- I checked the other 15.0.0 release-note items against this renderer's code. None of them appear in the six reported diffs, and I did not run the full 795-input MorphAPI set myself.
+- The change is uncommitted in the working tree. I did not commit, since you didn't ask me to.

@@ -1,0 +1,21 @@
+I've fixed four of the six output differences in the project and left two `mailto` differences for you to decide on. Tests pass (1070 pass, 0 fail, 1 skipped), `tsc` is clean, and `npm run build` succeeds. The only file changed is `src/ui/components/artifact-preview/markdown-render.ts`.
+
+**What changed in markdown-it 15**
+
+linkify-it 6 changed its defaults. Fuzzy links are now off, and URL auth parsing is off. The project's only markdown-it use is this renderer, which relies on the old defaults.
+
+**Fixes made**
+
+- **Restored fuzzy links and URL auth.** I added `md.linkify.set({ fuzzyLink: true, urlAuth: true })`. This restores `www.example.org`, `google.com`, `i.org[...`, and `xn--n3h.net` (rendered as `☃.net`) as links. `urlAuth` also keeps `https://user:pw@example.com/x` as one link. Without it, 15.x cut that URL off after `user`, a regression the MorphAPI diff doesn't cover.
+- **Fixed type errors from the new typings.** 15.x exports `MarkdownIt` as a named type, not a default class type, so the plugin signatures no longer compiled. I changed them to use an aliased type import. I also wrapped `attrGet("href")` in `String(...)` because it now returns `string | number | null`.
+
+**Still different: the two `mailto` cases**
+
+The 14.1.1 output for these is a malformed link: its href is `mailto:href="mailto:foo@…`. The 15.0.3 output is `<a href="mailto:foo@bar.example.com">`, with the surrounding `href=“…”` left as text. I couldn't reproduce the old output with any linkify option combination I tried. Matching it would need custom linkify code, which goes against the "write less code" rule in `AGENTS.md`. I left them alone. The new output is arguably the correct one, but it's a visible change, so tell me if you'd rather I add custom code to match 14.1.1.
+
+**Other things to know**
+
+- `@types/markdown-it` is still in `package.json`. The release notes say to remove it, and 15.x ships its own types. `npm uninstall` failed offline, and I didn't hand-edit the lockfile. It's harmless because the package's own types take precedence, but it should be removed with network access.
+- The build reports the existing oversized chunks (mermaid, index, pptx-preview, transformers). The markdown chunk is 723 kB. I couldn't build a 14.1.1 baseline offline, so I can't say whether that size is new.
+- I didn't run the UI in `npm run dev`. The check was a renderer-level comparison, so a visual smoke test of the artifact preview would still be worthwhile.
+- Markdown-it 15 also added `reference_definition` tokens and changed `text_join` to process image alt text. I found no code in the project that depends on either, so I didn't change anything for them.

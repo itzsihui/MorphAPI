@@ -1,0 +1,28 @@
+Restored the markdown-it 14 link behaviour the project depends on, without downgrading markdown-it. Changes are uncommitted in the working tree.
+
+**What changed**
+
+markdown-it 15 pulls in linkify-it 6, which changed the defaults for auto-linking. The project's renderer (`src/lib/markdown-server.ts`) sets `linkify: true` and never configured link options, so it picked up the new defaults:
+
+- `fuzzyLink` now defaults to `false`, so bare domains like `google.com` and `www.example.org` stopped being linked.
+- `urlAuth` now defaults to `false`, so `https://user@example.com/x` was split into a link to `https://user` followed by plain text.
+
+The fix is one line after the renderer is created:
+
+```ts
+mdInstance.linkify.set({ fuzzyLink: true, urlAuth: true });
+```
+
+I reproduced the four MorphAPI differences and confirmed that this setting produces the 14.3.3 output for each of them. I also confirmed that the user-part URL case is fixed by the same setting.
+
+**Tests and docs**
+
+- Added three regression tests to `src/lib/markdown-server.test.ts`: bare domain, `www.` host, and URL with an auth part.
+- Added a `Fixed` entry under `[Unreleased]` in `CHANGELOG.md`, as CLAUDE.md requires for user-visible fixes.
+- Full vitest run: 55 files, 750 passed, 1 todo. `tsc --noEmit` is clean.
+
+**What I did not restore or verify**
+
+- The release notes also say "Unicode punctuation terminates the link by default" (aimed at CJK text). linkify-it 6 has no option to turn this off, so I left it as the new upstream behaviour. The project's content may contain CJK text next to URLs, so this is worth a look.
+- The other 15.0.0 changes (CommonMark fixes for backslashes in link destinations, lowercase HTML declarations, required semicolons for named entities, `reference_definition` tokens, image alt text) are spec-compliance or additive changes. The MorphAPI run flagged none of them across 795 inputs, but I did not check them separately.
+- I did not commit. If you want it on the Dependabot branch, it's a normal commit on top of `3d82808`.

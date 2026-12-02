@@ -1,0 +1,40 @@
+diff --git a/frontend/src/utils/markdown.js b/frontend/src/utils/markdown.js
+index 00192c1..37b832c 100644
+--- a/frontend/src/utils/markdown.js
++++ b/frontend/src/utils/markdown.js
+@@ -12,6 +12,11 @@ const md = new MarkdownIt({
+   breaks: true, // 将 \n 转为 <br>
+ })
+ 
++// linkify-it v6（markdown-it 15）默认关闭了 fuzzy 链接和 URL 认证部分的识别。
++// 为保持与 markdown-it 14 一致的渲染结果，这里显式恢复之前的默认行为，
++// 使 "www.example.org"、"google.com" 等不带协议的域名仍会被转为链接。
++md.linkify.set({ fuzzyLink: true, urlAuth: true })
++
+ /**
+  * 将 Markdown 文本渲染为 HTML
+  * @param {string} text - Markdown 文本
+diff --git a/frontend/tests/utils/markdown.test.js b/frontend/tests/utils/markdown.test.js
+new file mode 100644
+index 0000000..22062a8
+--- /dev/null
++++ b/frontend/tests/utils/markdown.test.js
+@@ -0,0 +1,18 @@
++import { describe, expect, it } from 'vitest'
++
++import { renderMarkdown } from '@/utils/markdown'
++
++// 这些输出与 markdown-it 14.3.0 保持一致：不带协议的域名需要被识别为链接。
++describe('markdown rendering', () => {
++  it.each([
++    ['www.example.org', '<p><a href="http://www.example.org">www.example.org</a></p>\n'],
++    ['test google.com foo', '<p>test <a href="http://google.com">google.com</a> foo</p>\n'],
++    ['test xn--n3h.net foo', '<p>test <a href="http://xn--n3h.net">\u2603.net</a> foo</p>\n'],
++    [
++      'i.org[x[x][xx: htt://a.b://a',
++      '<p><a href="http://i.org">i.org</a>[x[x][xx: htt://a.b://a</p>\n',
++    ],
++  ])('linkifies bare domain in %j', (input, expected) => {
++    expect(renderMarkdown(input)).toBe(expected)
++  })
++})

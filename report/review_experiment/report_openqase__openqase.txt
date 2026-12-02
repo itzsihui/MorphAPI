@@ -1,0 +1,13 @@
+An automated behaviour check (MorphAPI) ran the project's markdown rendering with markdown-it 14.3.3 and with 15.0.3 on markdown-it's own test examples (795 inputs). 4 outputs differ:
+- input "www.example.org"
+    with 14.3.3:  "<p><a href=\"http://www.example.org\">www.example.org</a></p>\n"
+    with 15.0.3: "<p>www.example.org</p>\n"
+- input "i.org[x[x][xx: htt://a.b://a"
+    with 14.3.3:  "<p><a href=\"http://i.org\">i.org</a>[x[x][xx: htt://a.b://a</p>\n"
+    with 15.0.3: "<p>i.org[x[x][xx: htt://a.b://a</p>\n"
+- input "test google.com foo"
+    with 14.3.3:  "<p>test <a href=\"http://google.com\">google.com</a> foo</p>\n"
+    with 15.0.3: "<p>test google.com foo</p>\n"
+- input "test xn--n3h.net foo"
+    with 14.3.3:  "<p>test <a href=\"http://xn--n3h.net\">\u2603.net</a> foo</p>\n"
+    with 15.0.3: "<p>test xn\u2013n3h.net foo</p>\n"

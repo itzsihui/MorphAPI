@@ -1,0 +1,5 @@
+An automated behaviour check (MorphAPI) ran the project with markdown-it 14.3.3 and with 15.0.3 on markdown-it's own test examples, building one page per example. With 14.3.3 every page builds. With 15.0.3 the build fails before producing any page:
+  TypeError: md.utils.assign is not a function
+  at Function.emoji_plugin (node_modules/markdown-it-emoji/index.js:16:23)
+  at MarkdownIt.use (node_modules/markdown-it/src/markdownit.ts:373:12)
+  at drain (node_modules/through/index.js:34:23)

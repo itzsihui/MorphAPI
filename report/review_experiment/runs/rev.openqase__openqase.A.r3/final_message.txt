@@ -1,0 +1,24 @@
+The markdown-it 15 upgrade changed how the project renders markdown. I restored the old link behaviour, and the rest of the changes are intentional upstream fixes, which I kept. Nothing is committed.
+
+**What changed in behaviour**
+
+- **Bare domains stopped auto-linking.** `example.com` and `www.example.com` rendered as plain text. linkify-it 6 turned off `fuzzyLink` by default, and the project depends on `linkify: true`. Existing CMS content would have lost its links.
+- **URLs with `user:pass@` stopped being recognised.** linkify-it 6 also turned off `urlAuth`.
+- **Trailing full-width CJK punctuation is now excluded from URLs.** `https://example.com/a。` used to link the `。`; now the link stops before it. This is hard-coded in linkify-it 6 with no option to undo it, so I left it. It is the upstream intent for CJK text.
+- **Inline code in image alt text is kept.** `![alt with `code`](img.png)` used to produce `alt="alt with  inside"`, silently dropping the code. This is upstream fix #1142, and I kept it, since restoring the drop would mean keeping a content-loss bug on purpose.
+
+**What I changed**
+
+- `src/lib/markdown-server.ts`: after creating the instance, call `mdInstance.linkify.set({ fuzzyLink: true, urlAuth: true })`. I compared old and new output on a set of inputs. These two options reproduce the 14.x matches exactly. Markdown-it itself is not downgraded.
+- The same file: markdown-it 15's bundled types exposed errors on the renderer-rule overrides and the instance type. I typed the overrides with `RendererRule` and imported the instance type from `markdown-it`.
+- `package.json`, `package-lock.json`: removed `@types/markdown-it`, which the release notes say to drop because markdown-it now ships its own types. I did this by hand, so the lockfile diff is only the 23 removed lines for that package and its two type-only dependencies. Running `npm uninstall` rewrote about 700 lines of the lockfile.
+- `src/lib/markdown-server.test.ts`: added a test that bare domains and `www.` links still become links.
+- `CHANGELOG.md`: a Changed entry for the upgrade and a Fixed entry for the restored links, per CLAUDE.md.
+
+**Verification**
+
+- The markdown test file passes (16 tests). The full suite passes (55 files, 748 tests).
+- `npm run typecheck` and ESLint on the changed files are clean.
+- `next build` could not finish here. It failed fetching Source Serif 4 from Google Fonts, because the sandbox is offline. I did not verify a production build.
+
+**Decision for you:** the trailing-`。` and alt-text changes are deliberate upstream behaviour. If you want the old output for those two cases too, the alt-text case needs a custom renderer rule, and the CJK case needs a patch to linkify-it, which I would not recommend. Say if you want either.

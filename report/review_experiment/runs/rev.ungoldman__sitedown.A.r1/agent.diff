@@ -1,0 +1,64 @@
+diff --git a/index.js b/index.js
+index 45c2574..fca3b21 100644
+--- a/index.js
++++ b/index.js
+@@ -17,7 +17,7 @@ const markdownItSub = require('markdown-it-sub')
+ const markdownItSup = require('markdown-it-sup')
+ const markdownItFootnote = require('markdown-it-footnote')
+ const markdownItDeflist = require('markdown-it-deflist')
+-const markdownItEmoji = require('markdown-it-emoji')
++const { full: markdownItEmoji } = require('markdown-it-emoji')
+ const markdownItIns = require('markdown-it-ins')
+ const markdownItMark = require('markdown-it-mark')
+ const markdownItAbbr = require('markdown-it-abbr')
+@@ -115,6 +115,10 @@ function mdToHtml (filePath, opts) {
+   // disable autolinking for filenames
+   md.linkify.tlds('.md', false) // markdown
+ 
++  // bare email addresses were not autolinked before markdown-it 15
++  // (linkify-it 6 enables fuzzy emails by default); keep that behaviour
++  md.linkify.set({ fuzzyEmail: false })
++
+   return md.render(body)
+ }
+ 
+diff --git a/package.json b/package.json
+index c24e187..9ab7899 100644
+--- a/package.json
++++ b/package.json
+@@ -18,7 +18,7 @@
+     "markdown-it": "^15.0.3",
+     "markdown-it-abbr": "^1.0.4",
+     "markdown-it-deflist": "^2.0.1",
+-    "markdown-it-emoji": "^2.0.0",
++    "markdown-it-emoji": "^3.1.0",
+     "markdown-it-footnote": "^3.0.1",
+     "markdown-it-github-headings": "^2.0.0",
+     "markdown-it-highlightjs": "^4.0.1",
+diff --git a/test/index.js b/test/index.js
+index 47ffdb4..77c8be5 100644
+--- a/test/index.js
++++ b/test/index.js
+@@ -1,4 +1,5 @@
+ const fs = require('fs')
++const os = require('os')
+ const path = require('path')
+ const test = require('tape')
+ const sitedown = require('../')
+@@ -22,6 +23,16 @@ test('markdown to html with heading anchors IDs', function (t) {
+   t.end()
+ })
+ 
++test('bare email addresses are not autolinked', function (t) {
++  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sitedown-email-'))
++  const file = path.join(dir, 'email.md')
++  fs.writeFileSync(file, 'Write to someone@example.com or visit https://example.net/\n', enc)
++  const html = sitedown.mdToHtml(file)
++  fs.rmSync(dir, rimrafOpts)
++  t.equals(html, '<p>Write to someone@example.com or visit <a href="https://example.net/">https://example.net/</a></p>\n', 'email stays plain text, explicit URL still linked')
++  t.end()
++})
++
+ test('injecting body into layout', function (t) {
+   const file = path.join(__dirname, 'fixtures', 'md', 'README.md')
+   const body = sitedown.mdToHtml(file)
