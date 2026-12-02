@@ -1,0 +1,1 @@
+{"pm": "npm", "old": "14.3.0", "new": "15.0.3", "inputs": 795, "diffs": ["<p><a href=\"mailto:foo@bar.example.com\">foo@bar.example.com</a></p>", "<p><a href=\"mailto:foo+special@Bar.baz-bar0.com\">foo+special@Bar.baz-bar0.com</a></p>", "www.example.org", "i.org[x[x][xx: htt://a.b://a", "test google.com foo", "test xn--n3h.net foo"]}

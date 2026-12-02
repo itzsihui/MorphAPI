@@ -1,0 +1,523 @@
+{
+ "i18next__AGI-is-going-to-arrive__Memory-Palace-Openclaw": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__Domiki__STARY": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__Fahmid-Bin-Mosharof__Mindora-AI": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__GuiMayer__mm3e-builder": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 9
+ },
+ "i18next__Hexlet__jsbrowser": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 1
+ },
+ "i18next__HerrBertling__virtualsupporttalks": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 1
+ },
+ "i18next__Jy-EggRoll__repodex": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__ProTechCloud__medusa-app": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__Modtale__modtale": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 1
+ },
+ "i18next__Radgor144__PewnyRegionUI": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__Sienci-Labs__gsender": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 1
+ },
+ "i18next__airswap__airswap-web": {
+  "lib": "i18next",
+  "exposed": true,
+  "why": "blank translations [('public/locales/de/translation.json', 153), ('public/locales/ru/translation.json', 153), ('public/locales/jp/translation.json', 153)]",
+  "createInstance": 0
+ },
+ "i18next__alyghaly2020-ux__prime": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__cinepro-org__ui": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__devadvance__sms-backup-reader-2": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__feurle__tg-app": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__abutkeev__audiobooks": {
+  "lib": "i18next",
+  "exposed": true,
+  "why": "blank translations [('frontend/src/locales/en/translation.json', 272), ('frontend/src/locales/ru/translation.json', 3)]",
+  "createInstance": 0
+ },
+ "i18next__devandmus__master-fullstack": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__fatbo__marksix-lucky-scan": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__fpirim__fikopar": {
+  "lib": "i18next",
+  "exposed": true,
+  "why": "blank translations [('legacy/jhipster-v2/src/main/webapp/i18n/en/depoTipi.json', 1), ('legacy/jhipster-v2/src/main/webapp/i18n/en/evrakTipi.json', 1), ('legacy/jhipster-v2/src/main/webapp/i18n/en/islemTipi.json', 1)]",
+  "createInstance": 0
+ },
+ "i18next__fullstacknights__website": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__igorbogdanoski__MathDigitizer": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__kazumasakawahara__ja-llm-wiki": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__merteldem1r__Kinpaw-AI-Pet-8x-Hackathon": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__sheehe__coase": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "markdown-it__Arek525__prog_talk": {
+  "lib": "markdown-it",
+  "uses": 1,
+  "exposed": true,
+  "why": "linkify in ['frontend/src/components/posts/PostList.vue']"
+ },
+ "markdown-it__Azar233__VisionPay-Agent": {
+  "lib": "markdown-it",
+  "uses": 1,
+  "exposed": true,
+  "why": "linkify in ['frontend/src/utils/markdown.js']"
+ },
+ "markdown-it__ShuiYunYueKeeper__mda-l2": {
+  "lib": "markdown-it",
+  "uses": 2,
+  "exposed": false,
+  "why": "linkify not enabled"
+ },
+ "markdown-it__dizlexic__moo-tasks": {
+  "lib": "markdown-it",
+  "uses": 1,
+  "exposed": false,
+  "why": "linkify not enabled"
+ },
+ "markdown-it__edmundhung__edmund.dev": {
+  "lib": "markdown-it",
+  "uses": 1,
+  "exposed": true,
+  "why": "linkify in ['app/utils/markdown.ts']"
+ },
+ "markdown-it__fredabila__orcbot": {
+  "lib": "markdown-it",
+  "uses": 1,
+  "exposed": true,
+  "why": "linkify in ['src/skills/fileTools.ts']"
+ },
+ "markdown-it__inclusive-design__wecount.inclusivedesign.ca": {
+  "lib": "markdown-it",
+  "uses": 1,
+  "exposed": true,
+  "why": "linkify in ['src/filters/markdown.js']"
+ },
+ "markdown-it__marijnh__Eloquent-JavaScript": {
+  "lib": "markdown-it",
+  "uses": 1,
+  "exposed": false,
+  "why": "linkify not enabled"
+ },
+ "markdown-it__onevcat__transcrab": {
+  "lib": "markdown-it",
+  "uses": 0,
+  "exposed": false,
+  "why": "linkify not enabled"
+ },
+ "markdown-it__siesgstarena__Arena-2.0": {
+  "lib": "markdown-it",
+  "uses": 2,
+  "exposed": true,
+  "why": "linkify in ['src/Components/common/MarkdownEditor/Editor.jsx', 'src/Components/common/MarkdownEditor/Viewer.jsx']"
+ },
+ "markdown-it__srtr42t2-max__blog": {
+  "lib": "markdown-it",
+  "uses": 2,
+  "exposed": false,
+  "why": "linkify not enabled"
+ },
+ "markdown-it__tscanlin__processmd": {
+  "lib": "markdown-it",
+  "uses": 1,
+  "exposed": false,
+  "why": "linkify not enabled"
+ },
+ "markdown-it__ungoldman__sitedown": {
+  "lib": "markdown-it",
+  "uses": 1,
+  "exposed": true,
+  "why": "linkify in ['index.js']"
+ },
+ "markdown-it__zouwei__moraya": {
+  "lib": "markdown-it",
+  "uses": 2,
+  "exposed": false,
+  "why": "linkify not enabled"
+ },
+ "set-cookie-parser__AztlanConsulting__ComposPet-Front": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__Hikkywannafly__yuiani": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__Kovid63__mw-providers": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__Kovid63__providers": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__R4tZz__meal-mind": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__RounakDadsena__providerfilmu": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__SarkarKurdish__movie-web-providers": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__TheImaginear__providers": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__Whyriez__provider": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__Whyriez__providers-stream": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__andrewiggins__react-streaming-sandbox": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__fabcotech__dappy": {
+  "lib": "set-cookie-parser",
+  "exposed": true,
+  "why": "reads .expires"
+ },
+ "set-cookie-parser__falcofemoralis__lumen": {
+  "lib": "set-cookie-parser",
+  "exposed": true,
+  "why": "reads .expires"
+ },
+ "set-cookie-parser__ligmajohn__mw-providers": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__movie-web-archive__providers": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__petercossey__catalyst-msf": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "reads .expires"
+ },
+ "set-cookie-parser__wobsoriano__authey": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__zisra__providers": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "toml__Ah-saber__ReMind": {
+  "lib": "toml",
+  "exposed": false,
+  "why": "no unsafe integers in repo .toml files (runtime inputs unknown)"
+ },
+ "toml__EgoHackZero__Knowledge-graph-AI-Engineer": {
+  "lib": "toml",
+  "exposed": false,
+  "why": "no unsafe integers in repo .toml files (runtime inputs unknown)"
+ },
+ "toml__brymck__brymck.github.io": {
+  "lib": "toml",
+  "exposed": false,
+  "why": "no unsafe integers in repo .toml files (runtime inputs unknown)"
+ },
+ "toml__jonmthomson__genealogy": {
+  "lib": "toml",
+  "exposed": false,
+  "why": "no unsafe integers in repo .toml files (runtime inputs unknown)"
+ },
+ "toml__raspberrypi__pico-vscode": {
+  "lib": "toml",
+  "exposed": false,
+  "why": "no unsafe integers in repo .toml files (runtime inputs unknown)"
+ },
+ "toml__vyynl__lumeria-duskrunner": {
+  "lib": "toml",
+  "exposed": false,
+  "why": "no unsafe integers in repo .toml files (runtime inputs unknown)"
+ },
+ "toml__wrathofrathma__devlog": {
+  "lib": "toml",
+  "exposed": false,
+  "why": "no unsafe integers in repo .toml files (runtime inputs unknown)"
+ },
+ "i18next__inbuxa__inbuxa-admin": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__jondarrer__smart-adviser-site": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__julytian__tinypng-cli": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__kqrlaSolis__U_SYSTEM_API": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__minhvo99__shadowing": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__ogarich89__iso": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__pley-media-server__pley": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__sLuCHaa__prudii-app": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__senapati484__teledrive": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "i18next__webmonitor__WebMonitor": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "markdown-it__302ai__302-AI-Studio": {
+  "lib": "markdown-it",
+  "uses": 4,
+  "exposed": true,
+  "why": "linkify in ['src/lib/components/buss/markdown/markdown-renderer.svelte', 'src/lib/components/buss/markdown/markdown-renderer.test.ts']"
+ },
+ "markdown-it__HarshitShah6__Smart_Rental_Platform_Backend": {
+  "lib": "markdown-it",
+  "uses": 0,
+  "exposed": false,
+  "why": "linkify not enabled"
+ },
+ "markdown-it__Kabir-Narula__fragments": {
+  "lib": "markdown-it",
+  "uses": 2,
+  "exposed": false,
+  "why": "linkify not enabled"
+ },
+ "markdown-it__cloudcraftlabs-io__fincraft": {
+  "lib": "markdown-it",
+  "uses": 1,
+  "exposed": true,
+  "why": "linkify in ['frontend/src/components/MarkdownEditor.vue']"
+ },
+ "markdown-it__nikola66__web-agent": {
+  "lib": "markdown-it",
+  "uses": 2,
+  "exposed": true,
+  "why": "linkify in ['src/ui/components/artifact-preview/markdown-render.ts']"
+ },
+ "markdown-it__openqase__openqase": {
+  "lib": "markdown-it",
+  "uses": 1,
+  "exposed": true,
+  "why": "linkify in ['src/lib/markdown-server.ts']"
+ },
+ "set-cookie-parser__Jenish094__providers": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__RounakDadsena__iosmirror-fixed": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__Zarlanx__Movie_Lister": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__annygabb__Help---TCC": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__ashdown0069__json-mock-hub": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__khov4nfs__buddy": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__mswjs__headers-polyfill": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "set-cookie-parser__sussy-code__providers": {
+  "lib": "set-cookie-parser",
+  "exposed": false,
+  "why": "does not read .expires"
+ },
+ "toml__Losant__mqtt-to-http-bridge": {
+  "lib": "toml",
+  "exposed": false,
+  "why": "no unsafe integers in repo .toml files (runtime inputs unknown)"
+ },
+ "toml__microsoft__inshellisense": {
+  "lib": "toml",
+  "exposed": false,
+  "why": "no unsafe integers in repo .toml files (runtime inputs unknown)"
+ },
+ "toml__robinchoice__pleasance-thoughts": {
+  "lib": "toml",
+  "exposed": false,
+  "why": "no unsafe integers in repo .toml files (runtime inputs unknown)"
+ },
+ "i18next__iccanobif__gikopoi2": {
+  "lib": "i18next",
+  "exposed": false,
+  "why": "no blank translations",
+  "createInstance": 0
+ },
+ "toml__zenodotus280__apl": {
+  "lib": "toml",
+  "exposed": false,
+  "why": "no unsafe integers in repo .toml files (runtime inputs unknown)"
+ }
+}
